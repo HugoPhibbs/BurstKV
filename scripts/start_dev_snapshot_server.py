@@ -11,7 +11,7 @@ if __name__ == "__main__":
                         help="Run the snapshot server in detached mode")
     parser.add_argument("--api-port", "-p", type=int, default=9000,
                         help="Host port for the snapshot server (default: 9000)")
-    parser.add_argument("--console-port", type=int, default=9001,
+    parser.add_argument("--console-port", "-cp", type=int, default=9001,
                         help="Host port for the snapshot server console (default: 9001)")
     parser.add_argument("--access-key", "-ak", type=str, default="default-ak",
                         help="Access key for the snapshot server (default: default-ak)")
@@ -38,7 +38,7 @@ if __name__ == "__main__":
             "docker", "run",
             *(["-d"] if args.detached else []),
             "--rm",
-            "--name", args.name,
+            *(["--name", args.name] if args.name else []),
             "-p", f"{args.api_port}:9000",
             "-p", f"{args.console_port}:9001",
             "-e", f"RUSTFS_ACCESS_KEY={args.access_key}",

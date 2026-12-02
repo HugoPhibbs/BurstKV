@@ -9,6 +9,7 @@ import (
 	"burstkv/internal/db_pod/db_pod_pb"
 	"burstkv/internal/utils"
 	"context"
+	"errors"
 	"fmt"
 	"log"
 	"net"
@@ -20,13 +21,16 @@ import (
 
 const DB_ID_LENGTH = 8
 const DB_PW_LENGTH = 16
+const DEFAULT_MAX_POD_MEM = 64 // MiB
+const DEFAULT_MAX_POD_CPU = 50 // mCPU
 
 type PodManager interface {
-	ClaimWarmPod(ctx context.Context) (*pod.Pod, error)
+	ClaimWarmPod(ctx context.Context, maxResources *pod_resources.PodResources) (*pod.Pod, error)
 	DeletePod(ctx context.Context, podName string) error
 	NumberOfWarmPods(ctx context.Context) (int, error)
 	PodMaxResources(ctx context.Context, podName string) (*pod_resources.PodResources, error)
 	PodUsedResources(ctx context.Context, podName string) (*pod_resources.PodResources, error)
+	ResizePod(ctx context.Context, podName string, res *pod_resources.PodResources) error
 }
 
 type PodGRPCClientFactory interface {
@@ -49,7 +53,7 @@ type Controller struct {
 	grpcClientFactory  PodGRPCClientFactory
 	databases          *xsync.Map[string, *database.Database] // databaseID -> Database
 	snapShotstorage    SnapshotStorage
-	proxyPort          int
+	podRedisPort       int // Port that the Redis server listens on within a DB Pod
 }
 
 // Creates a new DBManager with the given runtime and idle limit
@@ -67,7 +71,7 @@ func NewController(
 		grpcClientFactory:  grpcClientFactory,
 		databases:          xsync.NewMap[string, *database.Database](),
 		snapShotstorage:    snapshotStorage,
-		proxyPort:          proxyPort,
+		podRedisPort:       proxyPort,
 	}
 }
 
@@ -81,7 +85,7 @@ func (c *Controller) GetConfig(ctx context.Context) (*ControllerConfig, error) {
 
 	return &ControllerConfig{
 		StorageURL: c.snapShotstorage.StorageURL(),
-		ProxyPort:  c.proxyPort,
+		ProxyPort:  c.podRedisPort,
 		IdleLimit:  int(c.idleLimit.Seconds()),
 	}, nil
 
@@ -157,6 +161,31 @@ func (c *Controller) DeleteAllDatabases(ctx context.Context) error {
 	return nil
 }
 
+type UpdateDatabaseOptions struct {
+	MaxResources *pod_resources.PodResources
+}
+
+func (c *Controller) UpdateDatabase(ctx context.Context, databaseID string, updateParams *UpdateDatabaseOptions) error {
+	if updateParams == nil {
+		return errors.New("Update parameters cannot be nil")
+	}
+
+	db, exists := c.databases.Load(databaseID)
+
+	if !exists {
+		return core.ErrDatabaseNotFound
+	}
+
+	if updateParams.MaxResources != nil {
+		err := c.podManager.ResizePod(ctx, db.Pod().Name(), updateParams.MaxResources)
+		if err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+
 // Pauses the database with the given ID.
 // Returns ErrDatabaseNotFound if the database does not exist or ErrDatabaseAlreadyPaused if the database is already paused.
 func (c *Controller) PauseDatabase(ctx context.Context, databaseID string) error {
@@ -222,7 +251,7 @@ func (c *Controller) resumeDatabaseHelper(ctx context.Context, DB *database.Data
 		return core.ErrDatabaseNotFound
 	}
 
-	claimedPod, podClient, close, err := c.ClaimWarmPodClient(ctx)
+	claimedPod, podClient, close, err := c.ClaimWarmPodClient(ctx, DB.MaxPodResources())
 	if err != nil {
 		return err
 	}
@@ -244,12 +273,19 @@ func (c *Controller) resumeDatabaseHelper(ctx context.Context, DB *database.Data
 }
 
 // Creates a new database and returns the new database ID and password
-func (c *Controller) CreateDatabase(ctx context.Context) (string, string, error) {
+func (c *Controller) CreateDatabase(ctx context.Context, maxResources *pod_resources.PodResources) (string, string, error) {
 	newDatabaseID := utils.RandomString(DB_ID_LENGTH)
 	newDatabasePassword := utils.RandomString(DB_PW_LENGTH)
-	newDB := database.NewDatabase(newDatabaseID, newDatabasePassword)
+	if maxResources == nil {
+		maxResources = &pod_resources.PodResources{
+			Memory: DEFAULT_MAX_POD_MEM,
+			Cpu:    DEFAULT_MAX_POD_CPU,
+		}
+	}
 
-	claimedPod, podClient, close, err := c.ClaimWarmPodClient(ctx)
+	newDB := database.NewDatabase(newDatabaseID, newDatabasePassword, maxResources)
+
+	claimedPod, podClient, close, err := c.ClaimWarmPodClient(ctx, maxResources)
 	if err != nil {
 		return "", "", err
 	}
@@ -266,16 +302,18 @@ func (c *Controller) CreateDatabase(ctx context.Context) (string, string, error)
 	return newDatabaseID, newDatabasePassword, nil
 }
 
-func (c *Controller) ClaimWarmPodClient(ctx context.Context) (*pod.Pod, db_pod_pb.DBPodClient, func() error, error) {
-	claimedPod, err := c.podManager.ClaimWarmPod(ctx)
+func (c *Controller) ClaimWarmPodClient(ctx context.Context, maxResources *pod_resources.PodResources) (*pod.Pod, db_pod_pb.DBPodClient, func() error, error) {
+	claimedPod, err := c.podManager.ClaimWarmPod(ctx, maxResources)
 	if err != nil {
 		return nil, nil, nil, err
 	}
 
 	client, close, err := c.grpcClientFactory.NewConnectedClient(claimedPod.IP())
 	if err != nil {
+		c.podManager.DeletePod(ctx, claimedPod.Name())
 		return nil, nil, nil, err
 	}
+
 	return claimedPod, client, close, nil
 }
 
@@ -292,7 +330,7 @@ func (c *Controller) MigrateDatabase(ctx context.Context, databaseID string) err
 	}
 
 	// Find a warm pod for the replica
-	replicaPod, err := c.podManager.ClaimWarmPod(ctx)
+	replicaPod, err := c.podManager.ClaimWarmPod(ctx, primaryDB.MaxPodResources())
 	if err != nil {
 		return err
 	}
@@ -304,7 +342,7 @@ func (c *Controller) MigrateDatabase(ctx context.Context, databaseID string) err
 	}
 	defer closeReplica()
 
-	primaryAddress := net.JoinHostPort(primaryDB.Pod().IP(), strconv.Itoa(c.proxyPort))
+	primaryAddress := net.JoinHostPort(primaryDB.Pod().IP(), strconv.Itoa(c.podRedisPort))
 	_, err = replicaClient.ReplicateDatabase(ctx, &db_pod_pb.ReplicateDatabaseRequest{DatabaseId: databaseID, Password: primaryDB.Password(), MasterAddress: primaryAddress})
 	if err != nil {
 		return err
@@ -317,7 +355,7 @@ func (c *Controller) MigrateDatabase(ctx context.Context, databaseID string) err
 	}
 	defer closePrimary()
 
-	replicaAddress := net.JoinHostPort(replicaPod.IP(), strconv.Itoa(c.proxyPort))
+	replicaAddress := net.JoinHostPort(replicaPod.IP(), strconv.Itoa(c.podRedisPort))
 	_, err = primaryClient.MigrateDatabase(ctx, &db_pod_pb.MigrateDatabaseRequest{ReplicaAddress: replicaAddress})
 	if err != nil {
 		return err
@@ -379,7 +417,7 @@ func (c *Controller) RouteDatabase(ctx context.Context, databaseID string, passw
 		}
 	}
 
-	return fmt.Sprintf("%s:%d", foundDB.Pod().IP(), c.proxyPort), nil
+	return fmt.Sprintf("%s:%d", foundDB.Pod().IP(), c.podRedisPort), nil
 }
 
 // Returns a short-lived presigned URL for uploading the database's snapshot.

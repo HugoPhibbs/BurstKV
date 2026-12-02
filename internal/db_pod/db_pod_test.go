@@ -79,7 +79,7 @@ func (mc *MockControllerClient) GetControllerStatus(
 
 func (mc *MockControllerClient) CreateDatabase(
 	ctx context.Context,
-	req *emptypb.Empty,
+	req *controller_pb.CreateDatabaseRequest,
 	opts ...grpc.CallOption) (*controller_pb.CreateDatabaseResponse, error) {
 	return &controller_pb.CreateDatabaseResponse{}, nil
 }
@@ -87,6 +87,13 @@ func (mc *MockControllerClient) CreateDatabase(
 func (mc *MockControllerClient) PauseDatabase(
 	ctx context.Context,
 	req *controller_pb.PauseDatabaseRequest,
+	opts ...grpc.CallOption) (*emptypb.Empty, error) {
+	return &emptypb.Empty{}, nil
+}
+
+func (mc *MockControllerClient) UpdateDatabase(
+	ctx context.Context,
+	req *controller_pb.UpdateDatabaseRequest,
 	opts ...grpc.CallOption) (*emptypb.Empty, error) {
 	return &emptypb.Empty{}, nil
 }
