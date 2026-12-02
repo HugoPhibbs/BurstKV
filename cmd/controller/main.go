@@ -26,6 +26,7 @@ func main() {
 	defer stop()
 
 	proxyPort := flag.Int("proxy-port", 6379, "Redis Proxy port")
+	podRedisPort := flag.Int("pod-redis-port", 6379, "Redis Proxy port")
 	grpcPodPort := flag.Int("grpc-port", 6380, "gRPC port for each pod")
 	controllerGRPCPort := flag.Int("controller-grpc-port", 6381, "gRPC port for the controller, used by pods")
 
@@ -50,7 +51,7 @@ func main() {
 
 	grpcClientFactory := pod_grpc_client_factory.NewPodGRPCClientFactory(*grpcPodPort)
 
-	newController := controller.NewController(toSecondsDuration(idleLimit), toSecondsDuration(reaperInterval), snapshotStorage, *proxyPort, podManager, grpcClientFactory)
+	newController := controller.NewController(toSecondsDuration(idleLimit), toSecondsDuration(reaperInterval), snapshotStorage, *podRedisPort, podManager, grpcClientFactory)
 
 	go func() {
 		proxyAddr := utils.PortToLocalAddr(*proxyPort)
