@@ -99,5 +99,7 @@ func TestPodManager_TestResizingClaimedPod(t *testing.T) {
 		Memory: 64,
 		Cpu:    0,
 	}
-	require.Error(t, pm.ResizePod(ctx, "pod-2", newMaxResources))
+
+	// 0 is treated as a no-op
+	require.NoError(t, pm.ResizePod(ctx, "pod-2", newMaxResources))
 }
