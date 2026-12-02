@@ -76,17 +76,19 @@ func NewController(
 }
 
 type ControllerConfig struct {
-	StorageURL string
-	ProxyPort  int
-	IdleLimit  int // In seconds
+	StorageURL     string
+	ProxyPort      int
+	IdleLimit      int // In seconds
+	ReaperInterval int // In seconds
 }
 
 func (c *Controller) GetConfig(ctx context.Context) (*ControllerConfig, error) {
 
 	return &ControllerConfig{
-		StorageURL: c.snapShotstorage.StorageURL(),
-		ProxyPort:  c.podRedisPort,
-		IdleLimit:  int(c.idleLimit.Seconds()),
+		StorageURL:     c.snapShotstorage.StorageURL(),
+		ProxyPort:      c.podRedisPort,
+		IdleLimit:      int(c.idleLimit.Seconds()),
+		ReaperInterval: int(c.ReaperTimeInterval.Seconds()),
 	}, nil
 
 }
@@ -110,7 +112,8 @@ func (c *Controller) GetStatus(ctx context.Context) (*ControllerStatus, error) {
 }
 
 type UpdateControllerParams struct {
-	IdleLimit time.Duration
+	IdleLimit      time.Duration
+	ReaperInterval time.Duration
 }
 
 func (c *Controller) UpdateController(ctx context.Context, updateParams UpdateControllerParams) error {
@@ -120,6 +123,14 @@ func (c *Controller) UpdateController(ctx context.Context, updateParams UpdateCo
 			return errors.New("Idle limit cannot be negative")
 		}
 		c.idleLimit = idleLimit
+	}
+
+	ReaperInterval := updateParams.ReaperInterval
+	if ReaperInterval != 0 {
+		if ReaperInterval < 0 {
+			return errors.New("Reaper interval cannot be negative")
+		}
+		c.ReaperTimeInterval = ReaperInterval
 	}
 
 	return nil
@@ -275,7 +286,7 @@ func (c *Controller) resumeDatabaseHelper(ctx context.Context, DB *database.Data
 
 	getUrl, err := c.snapShotstorage.PresignedGetURL(ctx, DB.ID(), 5*time.Minute)
 	if err != nil {
-		return nil
+		return err
 	}
 
 	_, err = podClient.ResumeDatabase(ctx, &db_pod_pb.ResumeDatabaseRequest{DatabaseId: DB.ID(), Password: DB.Password(), GetUrl: getUrl})
@@ -285,6 +296,7 @@ func (c *Controller) resumeDatabaseHelper(ctx context.Context, DB *database.Data
 	}
 
 	DB.SetPod(claimedPod)
+	DB.RefreshStartTime()
 	return nil
 }
 
@@ -314,6 +326,7 @@ func (c *Controller) CreateDatabase(ctx context.Context, maxResources *pod_resou
 	}
 
 	newDB.SetPod(claimedPod)
+	newDB.RefreshStartTime()
 	c.databases.Store(newDatabaseID, newDB)
 	return newDatabaseID, newDatabasePassword, nil
 }
@@ -389,7 +402,7 @@ func (c *Controller) MigrateDatabase(ctx context.Context, databaseID string) err
 
 func (c *Controller) reapIdleDatabases(ctx context.Context) {
 	for _, db := range c.databases.All() {
-		if db.IsActiveAndIdle(c.idleLimit) {
+		if db.IsRunning() && db.IsIdle(c.idleLimit)  {
 			err := c.PauseDatabase(ctx, db.ID())
 			if err != nil {
 				fmt.Printf("Error pausing idle database %s: %v\n", db.ID(), err)
@@ -400,11 +413,13 @@ func (c *Controller) reapIdleDatabases(ctx context.Context) {
 
 func (c *Controller) StartIdleDatabaseReaper(ctx context.Context) {
 	go func() {
-		ticker := time.NewTicker(c.ReaperTimeInterval)
-		defer ticker.Stop()
-
-		for range ticker.C {
-			c.reapIdleDatabases(ctx)
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case <-time.After(c.ReaperTimeInterval):
+				c.reapIdleDatabases(ctx)
+			}
 		}
 	}()
 }
@@ -499,10 +514,12 @@ func (c *Controller) GetDatabaseStatus(ctx context.Context, databaseID string) (
 	}
 
 	return &database_status.DatabaseStatus{
-		Running:          running,
-		PodName:          podName,
-		MaxPodResources:  maxResources,
-		UsedPodResources: usedResources,
+		Running:            running,
+		PodName:            podName,
+		MaxPodResources:    maxResources,
+		UsedPodResources:   usedResources,
+		LatestActivityTime: db.LatestActivityTime(),
+		CreatedTime:        db.LatestStartTime(),
 	}, nil
 }
 

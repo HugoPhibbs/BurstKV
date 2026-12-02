@@ -9,21 +9,24 @@ import (
 )
 
 type Database struct {
-	mu              sync.Mutex
-	id              string
-	password        string
-	pod             atomic.Pointer[pod.Pod]
-	latestActivity  atomic.Int64 // thread-safe
-	isDeleted       atomic.Bool
-	maxPodResources *pod_resources.PodResources
+	mu                 sync.Mutex
+	id                 string
+	password           string
+	pod                atomic.Pointer[pod.Pod]
+	latestActivityTime atomic.Pointer[time.Time] // thread-safe
+	latestStartTime    atomic.Pointer[time.Time] // On creating/resuming
+	isDeleted          atomic.Bool
+	maxPodResources    *pod_resources.PodResources
 }
 
 func NewDatabase(id string, password string, maxPodResources *pod_resources.PodResources) *Database {
-	return &Database{
+	db := &Database{
 		id:              id,
 		password:        password,
 		maxPodResources: maxPodResources,
 	}
+	db.RefreshStartTime()
+	return db
 }
 
 func (db *Database) MaxPodResources() *pod_resources.PodResources {
@@ -47,24 +50,32 @@ func (db *Database) Password() string {
 }
 
 func (db *Database) RecordActivity() {
-	db.latestActivity.Store(time.Now().Unix())
+	t := time.Now()
+	db.latestActivityTime.Store(&t)
 }
 
-func (db *Database) LatestActivity() *time.Time {
-	ts := db.latestActivity.Load()
-	if ts == 0 {
-		return nil
-	}
-	t := time.Unix(ts, 0)
-	return &t
+func (db *Database) LatestActivityTime() *time.Time {
+	return db.latestActivityTime.Load()
 }
 
-func (db *Database) IsActiveAndIdle(idleLimit time.Duration) bool {
-	lastRequest := db.LatestActivity()
-	if lastRequest == nil {
-		return false
+// Refresh the latest start time - on creation and resumption
+func (db *Database) RefreshStartTime() {
+	t := time.Now()
+	db.latestStartTime.Store(&t)
+}
+
+func (db *Database) LatestStartTime() *time.Time {
+	return db.latestStartTime.Load()
+}
+
+func (db *Database) IsIdle(idleLimit time.Duration) bool {
+	latestTime := db.LatestActivityTime()
+	latestStartTime := db.LatestStartTime()
+
+	if latestTime == nil || latestTime.Before(*latestStartTime) {
+		latestTime = latestStartTime
 	}
-	return time.Since(*lastRequest) > idleLimit
+	return time.Since(*latestTime) > idleLimit
 }
 
 func (db *Database) SetPod(p *pod.Pod) {

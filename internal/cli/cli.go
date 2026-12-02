@@ -19,6 +19,7 @@ import (
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/protobuf/types/known/emptypb"
+	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
 const requestTimeout = 5 * time.Second
@@ -144,6 +145,7 @@ func (c *cli) connectCmd() *cobra.Command {
 
 func (c *cli) updateCmd() *cobra.Command {
 	var idleLimitSecs int64
+	var reaperIntervalSecs int64
 
 	cmd := &cobra.Command{
 		Use:   "update",
@@ -154,7 +156,8 @@ func (c *cli) updateCmd() *cobra.Command {
 			defer cancel()
 
 			_, err := c.client.UpdateController(ctx, &controller_pb.UpdateControllerRequest{
-				IdleLimit: idleLimitSecs,
+				IdleLimit:      idleLimitSecs,
+				ReaperInterval: reaperIntervalSecs,
 			})
 			if err != nil {
 				fmt.Println(err)
@@ -164,9 +167,9 @@ func (c *cli) updateCmd() *cobra.Command {
 	}
 
 	cmd.Flags().Int64VarP(&idleLimitSecs, "idle-limit", "i", 0, "Idling limit (in seconds) for databases before pausing them. 0 leaves it unchanged")
+	cmd.Flags().Int64VarP(&reaperIntervalSecs, "reaper-interval", "r", 0, "Reaper interval (in seconds) for scans of idling databases to pause them")
 	return cmd
 }
-
 
 func (c *cli) configCmd() *cobra.Command {
 	return &cobra.Command{
@@ -186,6 +189,7 @@ func (c *cli) configCmd() *cobra.Command {
 
 			fmt.Printf("Redis Port: %d\n", config.ProxyPort)
 			fmt.Printf("Idle limit (s): %d\n", config.IdleLimit)
+			fmt.Printf("Reaper interval (s): %d\n", config.ReaperInterval)
 			fmt.Printf("Storage URL: %s\n", config.StorageUrl)
 		},
 	}
@@ -317,7 +321,7 @@ func printStatuses(cmd *cobra.Command, statuses map[string]*controller_pb.Databa
 	w := tabwriter.NewWriter(cmd.OutOrStdout(), 0, 0, 3, ' ', 0)
 	defer w.Flush()
 
-	fmt.Fprintln(w, "DATABASE ID\tRUNNING\tPODNAME\tMEM (MiB)\tCPU (mCPU)")
+	fmt.Fprintln(w, "DATABASE ID\tRUNNING\tPODNAME\tMEM (MiB)\tCPU (mCPU)\tLAST ACTIVITY\tLAST STARTED")
 	for _, id := range slices.Sorted(maps.Keys(statuses)) {
 		s := statuses[id]
 		used, max := s.GetUsedPodResources(), s.GetMaxPodResources()
@@ -330,14 +334,24 @@ func printStatuses(cmd *cobra.Command, statuses map[string]*controller_pb.Databa
 			cpu = formatPodResource(used.GetCpu(), max.GetCpu())
 		}
 
-		fmt.Fprintf(w, "%s\t%t\t%s\t%s\t%s\n",
+		fmt.Fprintf(w, "%s\t%t\t%s\t%s\t%s\t%s\t%s\n",
 			id,
 			s.GetRunning(),
 			s.GetPodName(),
 			mem,
 			cpu,
+			formatTimeSince(s.GetLatestActivity()),
+			formatTimeSince(s.GetCreatedTime()),
 		)
 	}
+}
+
+// Formats as time since the given timestamp, e.g. "1m30s ago", or "-" if unset
+func formatTimeSince(ts *timestamppb.Timestamp) string {
+	if ts == nil {
+		return "-"
+	}
+	return time.Since(ts.AsTime()).Round(time.Second).String() + " ago"
 }
 
 func formatPodResource(used int64, max int64) string {
