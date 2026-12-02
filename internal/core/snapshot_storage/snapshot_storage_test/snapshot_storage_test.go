@@ -34,7 +34,7 @@ func readSnapshot(getURL string) (string, error) {
 
 func TestSnapshotStorage_TestSnapshotLifecycle(t *testing.T) {
 	ctx := t.Context()
-	snapshotStorage := CreateNewTestServer(t, 9001)
+	snapshotStorage := CreateNewTestServer(t, 9010)
 
 	testDBID := "test-db"
 	expiry := 30 * time.Second
@@ -65,7 +65,7 @@ func TestSnapshotStorage_TestSnapshotLifecycle(t *testing.T) {
 
 func TestSnapshotStorage_TestManagingMultipleSnapshots(t *testing.T) {
 	ctx := t.Context()
-	snapshotStorage := CreateNewTestServer(t, 9004)
+	snapshotStorage := CreateNewTestServer(t, 9011)
 
 	testIDs := []string{"db-1", "db-2", "db-3"}
 	snapshotContent := []string{"content-1", "content-2", "content-3"}
