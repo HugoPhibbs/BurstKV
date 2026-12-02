@@ -69,7 +69,7 @@ func (c *cli) rootCmd() *cobra.Command {
 		},
 	}
 
-	root.PersistentFlags().StringVar(&c.addr, "addr", os.Getenv("BKV_ADDR"),
+	root.PersistentFlags().StringVarP(&c.addr, "addr", "a", os.Getenv("BKV_ADDR"),
 		"controller address, defaults to the BKV_ADDR env var")
 
 	root.PersistentFlags().StringVar(&c.proxyAddr, "proxy-addr", os.Getenv("BKV_PROXY_ADDR"),
@@ -284,7 +284,7 @@ func printStatuses(cmd *cobra.Command, statuses map[string]*controller_pb.Databa
 	w := tabwriter.NewWriter(cmd.OutOrStdout(), 0, 0, 3, ' ', 0)
 	defer w.Flush()
 
-	fmt.Fprintln(w, "DATABASE ID\tRUNNING\tPODNAME\tMEM (MB)\tCPU (mCPU)")
+	fmt.Fprintln(w, "DATABASE ID\tRUNNING\tPODNAME\tMEM (MiB)\tCPU (mCPU)")
 	for _, id := range slices.Sorted(maps.Keys(statuses)) {
 		s := statuses[id]
 		used, max := s.GetUsedPodResources(), s.GetMaxPodResources()
@@ -317,7 +317,10 @@ func MB(b int64) int64 {
 }
 
 func (c *cli) createCmd() *cobra.Command {
-	return &cobra.Command{
+	var maxMemMiB int64
+	var maxCPU int64
+
+	cmd := &cobra.Command{
 		Use:   "create",
 		Short: "Create a new database",
 		Args:  cobra.NoArgs,
@@ -325,15 +328,23 @@ func (c *cli) createCmd() *cobra.Command {
 			ctx, cancel := context.WithTimeout(cmd.Context(), requestTimeout)
 			defer cancel()
 
-			resp, err := c.client.CreateDatabase(ctx, &emptypb.Empty{})
-
+			resp, err := c.client.CreateDatabase(ctx, &controller_pb.CreateDatabaseRequest{
+				MaxPodResources: &controller_pb.PodResource{
+					Memory: maxMemMiB * 1024 * 1024, // the controller expects bytes
+					Cpu:    maxCPU,
+				},
+			})
 			if err != nil {
 				fmt.Println(err)
 				return
 			}
 
 			fmt.Fprintf(cmd.OutOrStdout(), "id: %s\npassword: %s\n", resp.GetDatabaseId(), resp.GetPassword())
-			return
 		},
 	}
+
+	cmd.Flags().Int64VarP(&maxMemMiB, "max-mem", "m", 64, "maximum memory for the database, in MiB")
+	cmd.Flags().Int64VarP(&maxCPU, "max-cpu", "c", 50, "maximum CPU for the database, in millicores (1000 = 1 core)")
+
+	return cmd
 }

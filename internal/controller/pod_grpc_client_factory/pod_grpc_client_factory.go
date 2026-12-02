@@ -12,8 +12,8 @@ type PodGRPCClientFactory struct {
 	port int
 }
 
-func NewPodGRPCClientFactory(port int) *PodGRPCClientFactory {
-	return &PodGRPCClientFactory{port: port}
+func NewPodGRPCClientFactory(podPort int) *PodGRPCClientFactory {
+	return &PodGRPCClientFactory{port: podPort}
 }
 
 func (c *PodGRPCClientFactory) NewConnectedClient(databasePodIP string) (db_pod_pb.DBPodClient, func() error, error) {

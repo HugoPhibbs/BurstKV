@@ -606,6 +606,51 @@ func (x *GetDatabaseAuthTokenResponse) GetToken() string {
 	return ""
 }
 
+// memory is in bytes, cpu is in millicores
+type CreateDatabaseRequest struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	MaxPodResources *PodResource           `protobuf:"bytes,1,opt,name=max_pod_resources,json=maxPodResources,proto3" json:"max_pod_resources,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *CreateDatabaseRequest) Reset() {
+	*x = CreateDatabaseRequest{}
+	mi := &file_proto_controller_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateDatabaseRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateDatabaseRequest) ProtoMessage() {}
+
+func (x *CreateDatabaseRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_controller_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateDatabaseRequest.ProtoReflect.Descriptor instead.
+func (*CreateDatabaseRequest) Descriptor() ([]byte, []int) {
+	return file_proto_controller_proto_rawDescGZIP(), []int{12}
+}
+
+func (x *CreateDatabaseRequest) GetMaxPodResources() *PodResource {
+	if x != nil {
+		return x.MaxPodResources
+	}
+	return nil
+}
+
 type CreateDatabaseResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	DatabaseId    string                 `protobuf:"bytes,1,opt,name=database_id,json=databaseId,proto3" json:"database_id,omitempty"`
@@ -616,7 +661,7 @@ type CreateDatabaseResponse struct {
 
 func (x *CreateDatabaseResponse) Reset() {
 	*x = CreateDatabaseResponse{}
-	mi := &file_proto_controller_proto_msgTypes[12]
+	mi := &file_proto_controller_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -628,7 +673,7 @@ func (x *CreateDatabaseResponse) String() string {
 func (*CreateDatabaseResponse) ProtoMessage() {}
 
 func (x *CreateDatabaseResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_controller_proto_msgTypes[12]
+	mi := &file_proto_controller_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -641,7 +686,7 @@ func (x *CreateDatabaseResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateDatabaseResponse.ProtoReflect.Descriptor instead.
 func (*CreateDatabaseResponse) Descriptor() ([]byte, []int) {
-	return file_proto_controller_proto_rawDescGZIP(), []int{12}
+	return file_proto_controller_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *CreateDatabaseResponse) GetDatabaseId() string {
@@ -667,7 +712,7 @@ type PauseDatabaseRequest struct {
 
 func (x *PauseDatabaseRequest) Reset() {
 	*x = PauseDatabaseRequest{}
-	mi := &file_proto_controller_proto_msgTypes[13]
+	mi := &file_proto_controller_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -679,7 +724,7 @@ func (x *PauseDatabaseRequest) String() string {
 func (*PauseDatabaseRequest) ProtoMessage() {}
 
 func (x *PauseDatabaseRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_controller_proto_msgTypes[13]
+	mi := &file_proto_controller_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -692,7 +737,7 @@ func (x *PauseDatabaseRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PauseDatabaseRequest.ProtoReflect.Descriptor instead.
 func (*PauseDatabaseRequest) Descriptor() ([]byte, []int) {
-	return file_proto_controller_proto_rawDescGZIP(), []int{13}
+	return file_proto_controller_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *PauseDatabaseRequest) GetDatabaseId() string {
@@ -711,7 +756,7 @@ type ResumeDatabaseRequest struct {
 
 func (x *ResumeDatabaseRequest) Reset() {
 	*x = ResumeDatabaseRequest{}
-	mi := &file_proto_controller_proto_msgTypes[14]
+	mi := &file_proto_controller_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -723,7 +768,7 @@ func (x *ResumeDatabaseRequest) String() string {
 func (*ResumeDatabaseRequest) ProtoMessage() {}
 
 func (x *ResumeDatabaseRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_controller_proto_msgTypes[14]
+	mi := &file_proto_controller_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -736,7 +781,7 @@ func (x *ResumeDatabaseRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ResumeDatabaseRequest.ProtoReflect.Descriptor instead.
 func (*ResumeDatabaseRequest) Descriptor() ([]byte, []int) {
-	return file_proto_controller_proto_rawDescGZIP(), []int{14}
+	return file_proto_controller_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *ResumeDatabaseRequest) GetDatabaseId() string {
@@ -755,7 +800,7 @@ type DeleteDatabaseRequest struct {
 
 func (x *DeleteDatabaseRequest) Reset() {
 	*x = DeleteDatabaseRequest{}
-	mi := &file_proto_controller_proto_msgTypes[15]
+	mi := &file_proto_controller_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -767,7 +812,7 @@ func (x *DeleteDatabaseRequest) String() string {
 func (*DeleteDatabaseRequest) ProtoMessage() {}
 
 func (x *DeleteDatabaseRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_controller_proto_msgTypes[15]
+	mi := &file_proto_controller_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -780,7 +825,7 @@ func (x *DeleteDatabaseRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteDatabaseRequest.ProtoReflect.Descriptor instead.
 func (*DeleteDatabaseRequest) Descriptor() ([]byte, []int) {
-	return file_proto_controller_proto_rawDescGZIP(), []int{15}
+	return file_proto_controller_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *DeleteDatabaseRequest) GetDatabaseId() string {
@@ -836,7 +881,9 @@ const file_proto_controller_proto_rawDesc = "" +
 	"\vdatabase_id\x18\x01 \x01(\tR\n" +
 	"databaseId\"4\n" +
 	"\x1cGetDatabaseAuthTokenResponse\x12\x14\n" +
-	"\x05token\x18\x01 \x01(\tR\x05token\"U\n" +
+	"\x05token\x18\x01 \x01(\tR\x05token\"\\\n" +
+	"\x15CreateDatabaseRequest\x12C\n" +
+	"\x11max_pod_resources\x18\x01 \x01(\v2\x17.controller.PodResourceR\x0fmaxPodResources\"U\n" +
 	"\x16CreateDatabaseResponse\x12\x1f\n" +
 	"\vdatabase_id\x18\x01 \x01(\tR\n" +
 	"databaseId\x12\x1a\n" +
@@ -849,15 +896,15 @@ const file_proto_controller_proto_rawDesc = "" +
 	"databaseId\"8\n" +
 	"\x15DeleteDatabaseRequest\x12\x1f\n" +
 	"\vdatabase_id\x18\x01 \x01(\tR\n" +
-	"databaseId2\xcf\a\n" +
+	"databaseId2\xda\a\n" +
 	"\n" +
 	"Controller\x12f\n" +
 	"\x11GetSnapshotPutURL\x12'.controller.GetSnapshotUploadURLRequest\x1a(.controller.GetSnapshotUploadURLResponse\x12O\n" +
 	"\x10RequestMigration\x12#.controller.RequestMigrationRequest\x1a\x16.google.protobuf.Empty\x12`\n" +
 	"\x11GetDatabaseStatus\x12$.controller.GetDatabaseStatusRequest\x1a%.controller.GetDatabaseStatusResponse\x12X\n" +
 	"\x14GetAllDatabaseStatus\x12\x16.google.protobuf.Empty\x1a(.controller.GetAllDatabaseStatusResponse\x12V\n" +
-	"\x13GetControllerStatus\x12\x16.google.protobuf.Empty\x1a'.controller.GetControllerStatusResponse\x12L\n" +
-	"\x0eCreateDatabase\x12\x16.google.protobuf.Empty\x1a\".controller.CreateDatabaseResponse\x12I\n" +
+	"\x13GetControllerStatus\x12\x16.google.protobuf.Empty\x1a'.controller.GetControllerStatusResponse\x12W\n" +
+	"\x0eCreateDatabase\x12!.controller.CreateDatabaseRequest\x1a\".controller.CreateDatabaseResponse\x12I\n" +
 	"\rPauseDatabase\x12 .controller.PauseDatabaseRequest\x1a\x16.google.protobuf.Empty\x12K\n" +
 	"\x0eResumeDatabase\x12!.controller.ResumeDatabaseRequest\x1a\x16.google.protobuf.Empty\x12K\n" +
 	"\x0eDeleteDatabase\x12!.controller.DeleteDatabaseRequest\x1a\x16.google.protobuf.Empty\x12V\n" +
@@ -876,7 +923,7 @@ func file_proto_controller_proto_rawDescGZIP() []byte {
 	return file_proto_controller_proto_rawDescData
 }
 
-var file_proto_controller_proto_msgTypes = make([]protoimpl.MessageInfo, 17)
+var file_proto_controller_proto_msgTypes = make([]protoimpl.MessageInfo, 18)
 var file_proto_controller_proto_goTypes = []any{
 	(*GetControllerConfigResponse)(nil),  // 0: controller.GetControllerConfigResponse
 	(*GetSnapshotUploadURLRequest)(nil),  // 1: controller.GetSnapshotUploadURLRequest
@@ -890,46 +937,48 @@ var file_proto_controller_proto_goTypes = []any{
 	(*GetControllerStatusResponse)(nil),  // 9: controller.GetControllerStatusResponse
 	(*GetDatabaseAuthTokenRequest)(nil),  // 10: controller.GetDatabaseAuthTokenRequest
 	(*GetDatabaseAuthTokenResponse)(nil), // 11: controller.GetDatabaseAuthTokenResponse
-	(*CreateDatabaseResponse)(nil),       // 12: controller.CreateDatabaseResponse
-	(*PauseDatabaseRequest)(nil),         // 13: controller.PauseDatabaseRequest
-	(*ResumeDatabaseRequest)(nil),        // 14: controller.ResumeDatabaseRequest
-	(*DeleteDatabaseRequest)(nil),        // 15: controller.DeleteDatabaseRequest
-	nil,                                  // 16: controller.GetAllDatabaseStatusResponse.StatusesEntry
-	(*emptypb.Empty)(nil),                // 17: google.protobuf.Empty
+	(*CreateDatabaseRequest)(nil),        // 12: controller.CreateDatabaseRequest
+	(*CreateDatabaseResponse)(nil),       // 13: controller.CreateDatabaseResponse
+	(*PauseDatabaseRequest)(nil),         // 14: controller.PauseDatabaseRequest
+	(*ResumeDatabaseRequest)(nil),        // 15: controller.ResumeDatabaseRequest
+	(*DeleteDatabaseRequest)(nil),        // 16: controller.DeleteDatabaseRequest
+	nil,                                  // 17: controller.GetAllDatabaseStatusResponse.StatusesEntry
+	(*emptypb.Empty)(nil),                // 18: google.protobuf.Empty
 }
 var file_proto_controller_proto_depIdxs = []int32{
 	8,  // 0: controller.DatabaseStatus.max_pod_resources:type_name -> controller.PodResource
 	8,  // 1: controller.DatabaseStatus.used_pod_resources:type_name -> controller.PodResource
 	5,  // 2: controller.GetDatabaseStatusResponse.status:type_name -> controller.DatabaseStatus
-	16, // 3: controller.GetAllDatabaseStatusResponse.statuses:type_name -> controller.GetAllDatabaseStatusResponse.StatusesEntry
-	5,  // 4: controller.GetAllDatabaseStatusResponse.StatusesEntry.value:type_name -> controller.DatabaseStatus
-	1,  // 5: controller.Controller.GetSnapshotPutURL:input_type -> controller.GetSnapshotUploadURLRequest
-	2,  // 6: controller.Controller.RequestMigration:input_type -> controller.RequestMigrationRequest
-	4,  // 7: controller.Controller.GetDatabaseStatus:input_type -> controller.GetDatabaseStatusRequest
-	17, // 8: controller.Controller.GetAllDatabaseStatus:input_type -> google.protobuf.Empty
-	17, // 9: controller.Controller.GetControllerStatus:input_type -> google.protobuf.Empty
-	17, // 10: controller.Controller.CreateDatabase:input_type -> google.protobuf.Empty
-	13, // 11: controller.Controller.PauseDatabase:input_type -> controller.PauseDatabaseRequest
-	14, // 12: controller.Controller.ResumeDatabase:input_type -> controller.ResumeDatabaseRequest
-	15, // 13: controller.Controller.DeleteDatabase:input_type -> controller.DeleteDatabaseRequest
-	17, // 14: controller.Controller.GetControllerConfig:input_type -> google.protobuf.Empty
-	10, // 15: controller.Controller.GetDatabaseAuthToken:input_type -> controller.GetDatabaseAuthTokenRequest
-	3,  // 16: controller.Controller.GetSnapshotPutURL:output_type -> controller.GetSnapshotUploadURLResponse
-	17, // 17: controller.Controller.RequestMigration:output_type -> google.protobuf.Empty
-	6,  // 18: controller.Controller.GetDatabaseStatus:output_type -> controller.GetDatabaseStatusResponse
-	7,  // 19: controller.Controller.GetAllDatabaseStatus:output_type -> controller.GetAllDatabaseStatusResponse
-	9,  // 20: controller.Controller.GetControllerStatus:output_type -> controller.GetControllerStatusResponse
-	12, // 21: controller.Controller.CreateDatabase:output_type -> controller.CreateDatabaseResponse
-	17, // 22: controller.Controller.PauseDatabase:output_type -> google.protobuf.Empty
-	17, // 23: controller.Controller.ResumeDatabase:output_type -> google.protobuf.Empty
-	17, // 24: controller.Controller.DeleteDatabase:output_type -> google.protobuf.Empty
-	0,  // 25: controller.Controller.GetControllerConfig:output_type -> controller.GetControllerConfigResponse
-	11, // 26: controller.Controller.GetDatabaseAuthToken:output_type -> controller.GetDatabaseAuthTokenResponse
-	16, // [16:27] is the sub-list for method output_type
-	5,  // [5:16] is the sub-list for method input_type
-	5,  // [5:5] is the sub-list for extension type_name
-	5,  // [5:5] is the sub-list for extension extendee
-	0,  // [0:5] is the sub-list for field type_name
+	17, // 3: controller.GetAllDatabaseStatusResponse.statuses:type_name -> controller.GetAllDatabaseStatusResponse.StatusesEntry
+	8,  // 4: controller.CreateDatabaseRequest.max_pod_resources:type_name -> controller.PodResource
+	5,  // 5: controller.GetAllDatabaseStatusResponse.StatusesEntry.value:type_name -> controller.DatabaseStatus
+	1,  // 6: controller.Controller.GetSnapshotPutURL:input_type -> controller.GetSnapshotUploadURLRequest
+	2,  // 7: controller.Controller.RequestMigration:input_type -> controller.RequestMigrationRequest
+	4,  // 8: controller.Controller.GetDatabaseStatus:input_type -> controller.GetDatabaseStatusRequest
+	18, // 9: controller.Controller.GetAllDatabaseStatus:input_type -> google.protobuf.Empty
+	18, // 10: controller.Controller.GetControllerStatus:input_type -> google.protobuf.Empty
+	12, // 11: controller.Controller.CreateDatabase:input_type -> controller.CreateDatabaseRequest
+	14, // 12: controller.Controller.PauseDatabase:input_type -> controller.PauseDatabaseRequest
+	15, // 13: controller.Controller.ResumeDatabase:input_type -> controller.ResumeDatabaseRequest
+	16, // 14: controller.Controller.DeleteDatabase:input_type -> controller.DeleteDatabaseRequest
+	18, // 15: controller.Controller.GetControllerConfig:input_type -> google.protobuf.Empty
+	10, // 16: controller.Controller.GetDatabaseAuthToken:input_type -> controller.GetDatabaseAuthTokenRequest
+	3,  // 17: controller.Controller.GetSnapshotPutURL:output_type -> controller.GetSnapshotUploadURLResponse
+	18, // 18: controller.Controller.RequestMigration:output_type -> google.protobuf.Empty
+	6,  // 19: controller.Controller.GetDatabaseStatus:output_type -> controller.GetDatabaseStatusResponse
+	7,  // 20: controller.Controller.GetAllDatabaseStatus:output_type -> controller.GetAllDatabaseStatusResponse
+	9,  // 21: controller.Controller.GetControllerStatus:output_type -> controller.GetControllerStatusResponse
+	13, // 22: controller.Controller.CreateDatabase:output_type -> controller.CreateDatabaseResponse
+	18, // 23: controller.Controller.PauseDatabase:output_type -> google.protobuf.Empty
+	18, // 24: controller.Controller.ResumeDatabase:output_type -> google.protobuf.Empty
+	18, // 25: controller.Controller.DeleteDatabase:output_type -> google.protobuf.Empty
+	0,  // 26: controller.Controller.GetControllerConfig:output_type -> controller.GetControllerConfigResponse
+	11, // 27: controller.Controller.GetDatabaseAuthToken:output_type -> controller.GetDatabaseAuthTokenResponse
+	17, // [17:28] is the sub-list for method output_type
+	6,  // [6:17] is the sub-list for method input_type
+	6,  // [6:6] is the sub-list for extension type_name
+	6,  // [6:6] is the sub-list for extension extendee
+	0,  // [0:6] is the sub-list for field type_name
 }
 
 func init() { file_proto_controller_proto_init() }
@@ -943,7 +992,7 @@ func file_proto_controller_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_proto_controller_proto_rawDesc), len(file_proto_controller_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   17,
+			NumMessages:   18,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

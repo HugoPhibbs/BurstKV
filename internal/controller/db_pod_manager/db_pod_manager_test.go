@@ -2,6 +2,7 @@ package db_pod_manager
 
 import (
 	"burstkv/internal/core"
+	"burstkv/internal/core/pod_resources"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -21,7 +22,10 @@ func warmPod(name, ip string) *corev1.Pod {
 		Name:      name,
 		Namespace: "test",
 		Labels:    map[string]string{"burstkv/role": "warm"},
-		Status:    corev1.PodStatus{Phase: corev1.PodRunning, PodIP: ip},
+		Spec: corev1.PodSpec{
+			Containers: []corev1.Container{{Name: "redis"}},
+		},
+		Status: corev1.PodStatus{Phase: corev1.PodRunning, PodIP: ip},
 	}
 }
 
@@ -40,7 +44,7 @@ func TestPodManager_TestClaimWarmPod(t *testing.T) {
 	k8s := fake.NewClientset(warmPod("pod-1", "10.0.0.1"))
 	pm := newTestPodManager(k8s, "test")
 
-	claimed, err := pm.ClaimWarmPod(ctx)
+	claimed, err := pm.ClaimWarmPod(ctx, nil)
 	require.NoError(t, err)
 	require.Equal(t, "10.0.0.1", claimed.IP())
 
@@ -48,7 +52,7 @@ func TestPodManager_TestClaimWarmPod(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, "claimed", got.Labels["burstkv/role"])
 
-	claimed, err = pm.ClaimWarmPod(ctx)
+	claimed, err = pm.ClaimWarmPod(ctx, nil)
 	require.ErrorIs(t, err, core.ErrNoAvailablePods, "No pods should be available")
 	require.Nil(t, claimed, "Claimed should be empty")
 }
@@ -65,4 +69,35 @@ func TestPodManager_TestDeletingPods(t *testing.T) {
 	require.ErrorIs(t, pm.DeletePod(ctx, "pod-2"), core.ErrPodNotFound)
 
 	require.True(t, podExists(t, k8s, "pod-1"))
+}
+
+func TestPodManager_TestResizingClaimedPod(t *testing.T) {
+	ctx := t.Context()
+	k8s := fake.NewClientset(warmPod("pod-1", "10.0.0.1"), warmPod("pod-2", "10.0.0.2"))
+	pm := newTestPodManager(k8s, "test")
+
+	newMaxResources := &pod_resources.PodResources{
+		Memory: 128,
+		Cpu:    100,
+	}
+
+	require.NoError(t, pm.resizePod(ctx, "pod-1", newMaxResources))
+
+	setMaxResources, err := pm.PodMaxResources(ctx, "pod-1")
+	require.NoError(t, err)
+	require.Equal(t, newMaxResources.Cpu, setMaxResources.Cpu)
+	require.Equal(t, newMaxResources.Memory, setMaxResources.Memory)
+
+	// Test with negative and zero values
+	newMaxResources = &pod_resources.PodResources{
+		Memory: -1,
+		Cpu:    100,
+	}
+	require.Error(t, pm.resizePod(ctx, "pod-2", newMaxResources))
+
+	newMaxResources = &pod_resources.PodResources{
+		Memory: 64,
+		Cpu:    0,
+	}
+	require.Error(t, pm.resizePod(ctx, "pod-2", newMaxResources))
 }

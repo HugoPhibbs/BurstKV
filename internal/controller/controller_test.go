@@ -15,6 +15,9 @@ import (
 	"google.golang.org/grpc"
 )
 
+// Resources used when creating test databases (64MiB, 50 millicores)
+var testMaxResources = &pod_resources.PodResources{Memory: 64 * 1024 * 1024, Cpu: 50}
+
 // Hands out pods with unique IPs until `available` runs out.
 type fakePodManager struct {
 	available int
@@ -26,7 +29,7 @@ func (m *fakePodManager) NumberOfWarmPods(ctx context.Context) (int, error) {
 	return m.available, nil
 }
 
-func (m *fakePodManager) ClaimWarmPod(ctx context.Context) (*pod.Pod, error) {
+func (m *fakePodManager) ClaimWarmPod(ctx context.Context, maxResources *pod_resources.PodResources) (*pod.Pod, error) {
 	if m.claimed >= m.available {
 		return nil, core.ErrNoAvailablePods
 	}
@@ -151,7 +154,7 @@ func TestController_CreateDatabase(t *testing.T) {
 	ctx := t.Context()
 	c, d := newTestController(time.Minute, 1)
 
-	id, _, err := c.CreateDatabase(ctx)
+	id, _, err := c.CreateDatabase(ctx, testMaxResources)
 	require.NoError(t, err)
 
 	client := podClientFor(t, c, d, id)
@@ -163,7 +166,7 @@ func TestController_CreateDatabase(t *testing.T) {
 func TestController_CreateDatabase_NoPods(t *testing.T) {
 	c, _ := newTestController(time.Minute, 0)
 
-	_, _, err := c.CreateDatabase(t.Context())
+	_, _, err := c.CreateDatabase(t.Context(), testMaxResources)
 	assert.ErrorIs(t, err, core.ErrNoAvailablePods)
 	assert.Empty(t, c.GetAllDatabaseIDs())
 }
@@ -172,7 +175,7 @@ func TestController_PauseAndResumeDatabase(t *testing.T) {
 	ctx := t.Context()
 	c, d := newTestController(time.Minute, 2)
 
-	id, _, err := c.CreateDatabase(ctx)
+	id, _, err := c.CreateDatabase(ctx, testMaxResources)
 	require.NoError(t, err)
 	firstClient := podClientFor(t, c, d, id)
 
@@ -198,7 +201,7 @@ func TestController_DeleteRunningDatabase(t *testing.T) {
 	ctx := t.Context()
 	c, d := newTestController(time.Minute, 1)
 
-	id, _, err := c.CreateDatabase(ctx)
+	id, _, err := c.CreateDatabase(ctx, testMaxResources)
 	require.NoError(t, err)
 	client := podClientFor(t, c, d, id)
 
@@ -216,7 +219,7 @@ func TestController_DeletePausedDatabase(t *testing.T) {
 	ctx := t.Context()
 	c, d := newTestController(time.Minute, 1)
 
-	id, _, err := c.CreateDatabase(ctx)
+	id, _, err := c.CreateDatabase(ctx, testMaxResources)
 	require.NoError(t, err)
 	client := podClientFor(t, c, d, id)
 	require.NoError(t, c.PauseDatabase(ctx, id))
@@ -243,9 +246,9 @@ func TestController_GetAllDatabaseIDs(t *testing.T) {
 	ctx := t.Context()
 	c, _ := newTestController(time.Minute, 2)
 
-	id1, _, err := c.CreateDatabase(ctx)
+	id1, _, err := c.CreateDatabase(ctx, testMaxResources)
 	require.NoError(t, err)
-	id2, _, err := c.CreateDatabase(ctx)
+	id2, _, err := c.CreateDatabase(ctx, testMaxResources)
 	require.NoError(t, err)
 
 	assert.ElementsMatch(t, []string{id1, id2}, c.GetAllDatabaseIDs())
@@ -255,7 +258,7 @@ func TestController_RouteDatabase(t *testing.T) {
 	ctx := t.Context()
 	c, _ := newTestController(time.Minute, 2)
 
-	id, pw, err := c.CreateDatabase(ctx)
+	id, pw, err := c.CreateDatabase(ctx, testMaxResources)
 	require.NoError(t, err)
 	require.NotEqual(t, "", id)
 	require.NotEqual(t, "", pw)
@@ -279,12 +282,12 @@ func TestController_ReapIdleDatabases(t *testing.T) {
 	ctx := t.Context()
 	c, d := newTestController(-time.Second, 2)
 
-	idleDB, _, err := c.CreateDatabase(ctx)
+	idleDB, _, err := c.CreateDatabase(ctx, testMaxResources)
 	require.NoError(t, err)
 	require.NoError(t, c.RecordDatabaseActivity(idleDB))
 	idleClient := podClientFor(t, c, d, idleDB)
 
-	unusedDB, _, err := c.CreateDatabase(ctx)
+	unusedDB, _, err := c.CreateDatabase(ctx, testMaxResources)
 	require.NoError(t, err)
 
 	require.NoError(t, c.PauseDatabase(ctx, unusedDB))
@@ -299,7 +302,7 @@ func TestController_TestClaimWarmPodClient(t *testing.T) {
 	ctx := t.Context()
 	c, d := newTestController(-time.Second, 2)
 
-	pod, client, close, err := c.ClaimWarmPodClient(ctx)
+	pod, client, close, err := c.ClaimWarmPodClient(ctx, testMaxResources)
 	require.NoError(t, err)
 	defer close()
 
@@ -312,7 +315,7 @@ func TestController_TestGettingDatabaseStatus(t *testing.T) {
 	ctx := t.Context()
 	c, _ := newTestController(-time.Second, 2)
 
-	databaseID, _, err := c.CreateDatabase(ctx)
+	databaseID, _, err := c.CreateDatabase(ctx, testMaxResources)
 	require.NoError(t, err)
 
 	status, err := c.GetDatabaseStatus(ctx, databaseID)
@@ -341,13 +344,13 @@ func TestController_TestGettingAllDatabaseStatuses(t *testing.T) {
 	ctx := t.Context()
 	c, _ := newTestController(-time.Second, 3)
 
-	db1, _, err := c.CreateDatabase(ctx)
+	db1, _, err := c.CreateDatabase(ctx, testMaxResources)
 	require.NoError(t, err)
 
-	db2, _, err := c.CreateDatabase(ctx)
+	db2, _, err := c.CreateDatabase(ctx, testMaxResources)
 	require.NoError(t, err)
 
-	db3, _, err := c.CreateDatabase(ctx)
+	db3, _, err := c.CreateDatabase(ctx, testMaxResources)
 	require.NoError(t, err)
 
 	require.NoError(t, c.PauseDatabase(ctx, db3))

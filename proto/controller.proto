@@ -11,7 +11,7 @@ service Controller {
   rpc GetDatabaseStatus(GetDatabaseStatusRequest) returns (GetDatabaseStatusResponse);
   rpc GetAllDatabaseStatus(google.protobuf.Empty) returns (GetAllDatabaseStatusResponse);
   rpc GetControllerStatus(google.protobuf.Empty) returns (GetControllerStatusResponse);
-  rpc CreateDatabase(google.protobuf.Empty) returns (CreateDatabaseResponse);
+  rpc CreateDatabase(CreateDatabaseRequest) returns (CreateDatabaseResponse);
   rpc PauseDatabase(PauseDatabaseRequest) returns (google.protobuf.Empty);
   rpc ResumeDatabase(ResumeDatabaseRequest) returns (google.protobuf.Empty);
   rpc DeleteDatabase(DeleteDatabaseRequest) returns (google.protobuf.Empty);
@@ -63,6 +63,11 @@ message GetDatabaseAuthTokenRequest {
 
 message GetDatabaseAuthTokenResponse {
   string token = 1;
+}
+
+// memory is in bytes, cpu is in millicores
+message CreateDatabaseRequest {
+  PodResource max_pod_resources = 1;
 }
 
 message CreateDatabaseResponse {

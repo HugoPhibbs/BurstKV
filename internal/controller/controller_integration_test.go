@@ -33,7 +33,7 @@ type fakePodManager struct {
 	claimed map[string]bool // podName -> claimed
 }
 
-func (pm *fakePodManager) ClaimWarmPod(ctx context.Context) (*pod.Pod, error) {
+func (pm *fakePodManager) ClaimWarmPod(ctx context.Context, maxResources *pod_resources.PodResources) (*pod.Pod, error) {
 	pm.mu.Lock()
 	defer pm.mu.Unlock()
 	for _, p := range pm.pods {
@@ -160,15 +160,38 @@ func startControllerGRPCServer(controller *controller.Controller, port int) {
 	}
 }
 
-func TestController_TestDBLifecycle(t *testing.T) {
+func TestController_TestDatabasesWithMaxResources(t *testing.T) {
 	ctx := t.Context()
-	controllerGRPCPort := 8000
+	controllerGRPCPort := utils.ClaimFreePort(t)
 	pm := newDockerPodManager(t, 5, fmt.Sprintf("host.docker.internal:%d", controllerGRPCPort))
 
 	cf := pod_grpc_client_factory.NewPodGRPCClientFactory(6380)
 
-	snapshortPort := 9000
-	snapshotStorage := snapshot_storage_test.CreateNewTestServer(t, snapshortPort)
+	snapshotStorage := snapshot_storage_test.CreateNewTestServer(t, utils.ClaimFreePort(t), utils.ClaimFreePort(t))
+
+	redisPort := 6379
+
+	c := controller.NewController(30*time.Second, 10*time.Second, snapshotStorage, redisPort, pm, cf)
+
+	go startControllerGRPCServer(c, controllerGRPCPort)
+
+	maxMem := int64(128 * 1024 * 1024)
+	maxCpu := int64(100)
+	dbID, pw, err := c.CreateDatabase(ctx, &pod_resources.PodResources{Memory: maxMem, Cpu: maxCpu})
+	require.NoError(t, err)
+	require.NotEqual(t, dbID, "")
+	require.NotEqual(t, pw, "")
+}
+
+func TestController_TestDBLifecycle(t *testing.T) {
+	ctx := t.Context()
+	controllerGRPCPort := utils.ClaimFreePort(t)
+	pm := newDockerPodManager(t, 5, fmt.Sprintf("host.docker.internal:%d", controllerGRPCPort))
+
+	cf := pod_grpc_client_factory.NewPodGRPCClientFactory(6380)
+
+	snapshortPort := utils.ClaimFreePort(t)
+	snapshotStorage := snapshot_storage_test.CreateNewTestServer(t, snapshortPort, utils.ClaimFreePort(t))
 
 	redisPort := 6379
 
@@ -177,7 +200,7 @@ func TestController_TestDBLifecycle(t *testing.T) {
 	go startControllerGRPCServer(c, controllerGRPCPort)
 
 	// Create
-	dbID, pw, err := c.CreateDatabase(ctx)
+	dbID, pw, err := c.CreateDatabase(ctx, nil)
 	require.NoError(t, err)
 	require.NotEqual(t, dbID, "")
 

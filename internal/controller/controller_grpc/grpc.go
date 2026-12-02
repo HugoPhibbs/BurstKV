@@ -119,12 +119,25 @@ func (s *ControllerGRPCServer) RequestMigration(ctx context.Context, req *pb.Req
 	return nil, nil // TODO
 }
 
-func (s *ControllerGRPCServer) CreateDatabase(ctx context.Context, _ *emptypb.Empty) (*pb.CreateDatabaseResponse, error) {
-	id, password, err := s.controller.CreateDatabase(ctx)
+func (s *ControllerGRPCServer) CreateDatabase(ctx context.Context, req *pb.CreateDatabaseRequest) (*pb.CreateDatabaseResponse, error) {
+	maxResources := fromPBPodResource(req.GetMaxPodResources())
+	if maxResources == nil || maxResources.Memory <= 0 || maxResources.Cpu <= 0 {
+		return nil, status.Error(codes.InvalidArgument, "max_pod_resources must have positive memory and cpu")
+	}
+
+	id, password, err := s.controller.CreateDatabase(ctx, maxResources)
 	if err != nil {
 		return nil, toRPCStatusError(err)
 	}
 	return &pb.CreateDatabaseResponse{DatabaseId: id, Password: password}, nil
+}
+
+// The reverse of toPBPodResource
+func fromPBPodResource(r *pb.PodResource) *pod_resources.PodResources {
+	if r == nil {
+		return nil
+	}
+	return &pod_resources.PodResources{Memory: r.GetMemory(), Cpu: r.GetCpu()}
 }
 
 func (s *ControllerGRPCServer) PauseDatabase(ctx context.Context, req *pb.PauseDatabaseRequest) (*emptypb.Empty, error) {

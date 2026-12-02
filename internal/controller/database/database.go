@@ -2,25 +2,32 @@ package database
 
 import (
 	"burstkv/internal/controller/pod"
+	"burstkv/internal/core/pod_resources"
 	"sync"
 	"sync/atomic"
 	"time"
 )
 
 type Database struct {
-	mu             sync.Mutex
-	id             string
-	password       string
-	pod            atomic.Pointer[pod.Pod]
-	latestActivity atomic.Int64 // thread-safe
-	isDeleted      atomic.Bool
+	mu              sync.Mutex
+	id              string
+	password        string
+	pod             atomic.Pointer[pod.Pod]
+	latestActivity  atomic.Int64 // thread-safe
+	isDeleted       atomic.Bool
+	maxPodResources *pod_resources.PodResources
 }
 
-func NewDatabase(id string, password string) *Database {
+func NewDatabase(id string, password string, maxPodResources *pod_resources.PodResources) *Database {
 	return &Database{
-		id: id,
-		password: password,
+		id:              id,
+		password:        password,
+		maxPodResources: maxPodResources,
 	}
+}
+
+func (db *Database) MaxPodResources() *pod_resources.PodResources {
+	return db.maxPodResources
 }
 
 func (db *Database) Lock() {

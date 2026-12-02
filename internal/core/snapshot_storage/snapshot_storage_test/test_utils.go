@@ -25,9 +25,9 @@ func repoRoot() string {
 	return filepath.Join(filepath.Dir(thisFile), "..", "..", "..", "..")
 }
 
-func startDevSnapshotServer(t *testing.T, port int, ak string, sk string) error {
+func startDevSnapshotServer(t *testing.T, port int, consolePort int, ak string, sk string) error {
 	name := "snapshot-server-test"
-	cmd := exec.Command("python", "./scripts/start_dev_snapshot_server.py", "-n", name, "-nv", "-d", "-p", strconv.Itoa(port), "-ak", ak, "-sk", sk)
+	cmd := exec.Command("python", "./scripts/start_dev_snapshot_server.py", "-n", name, "-nv", "-d", "-p", strconv.Itoa(port), "-cp", strconv.Itoa(consolePort), "-ak", ak, "-sk", sk)
 	cmd.Dir = repoRoot()
 	out, err := cmd.CombinedOutput() // waits for the script, captures stdout+stderr
 	fmt.Printf("output from starting snapshot server: \n%s\n", out)
@@ -63,13 +63,13 @@ func WaitForSnapshotServerReady(ctx context.Context, storage *snapshot_storage.S
 	}, 15*time.Second, 100*time.Millisecond)
 }
 
-func CreateNewTestServer(t *testing.T, port int) *snapshot_storage.SnapshotStorage {
+func CreateNewTestServer(t *testing.T, port int, consolePort int) *snapshot_storage.SnapshotStorage {
 	ctx := t.Context()
 	ak := "ak-dev"
 	sk := "sk-dev"
 	creds := credentials.NewStaticV4(ak, sk, "")
 
-	require.NoError(t, startDevSnapshotServer(t, port, ak, sk))
+	require.NoError(t, startDevSnapshotServer(t, port, consolePort, ak, sk))
 
 	gatewayIP, err := DockerGatewayIP()
 	require.NoError(t, err)

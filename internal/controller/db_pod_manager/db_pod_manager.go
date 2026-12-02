@@ -5,14 +5,18 @@ import (
 	"burstkv/internal/core"
 	"burstkv/internal/core/pod_resources"
 	"context"
+	"errors"
 	"os"
 	"strings"
 
+	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
+	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/client-go/kubernetes"
 	k8srest "k8s.io/client-go/rest"
 	"k8s.io/client-go/tools/clientcmd"
+	"k8s.io/client-go/util/retry"
 	metricsv "k8s.io/metrics/pkg/client/clientset/versioned"
 )
 
@@ -75,7 +79,7 @@ func k8sRestConfig() (*k8srest.Config, error) {
 	return cfg, nil
 }
 
-func (p *PodManager) ClaimWarmPod(ctx context.Context) (*pod.Pod, error) {
+func (p *PodManager) ClaimWarmPod(ctx context.Context, maxResources *pod_resources.PodResources) (*pod.Pod, error) {
 	pods, err := p.k8sInterface.CoreV1().Pods(p.k8sNameSpace).List(ctx, metav1.ListOptions{
 		LabelSelector: "burstkv/role=warm",
 		FieldSelector: "status.phase=Running",
@@ -83,6 +87,8 @@ func (p *PodManager) ClaimWarmPod(ctx context.Context) (*pod.Pod, error) {
 	if err != nil {
 		return nil, err
 	}
+	var claimedPod *pod.Pod = nil
+
 	for i := range pods.Items {
 		foundPod := &pods.Items[i]
 		foundPod.Labels["burstkv/role"] = "claimed"
@@ -90,11 +96,51 @@ func (p *PodManager) ClaimWarmPod(ctx context.Context) (*pod.Pod, error) {
 		// one gets a Conflict error and moves on to the next pod.
 		claimed, err := p.k8sInterface.CoreV1().Pods(p.k8sNameSpace).Update(ctx, foundPod, metav1.UpdateOptions{})
 		if err == nil {
-			claimedPod := pod.NewPod(claimed.Name, claimed.Status.PodIP)
-			return claimedPod, nil
+			claimedPod = pod.NewPod(claimed.Name, claimed.Status.PodIP)
+			break
 		}
 	}
+
+	if claimedPod != nil {
+		if maxResources != nil {
+			err := p.resizePod(ctx, claimedPod.Name(), maxResources)
+			if err != nil {
+				errDel := p.DeletePod(ctx, claimedPod.Name())
+				if errDel != nil {
+					return nil, errDel
+				}
+				return nil, err
+			}
+		}
+		return claimedPod, nil
+	}
 	return nil, core.ErrNoAvailablePods
+}
+
+// Resize a Pod
+func (p *PodManager) resizePod(ctx context.Context, podName string, res *pod_resources.PodResources) error {
+	pods := p.k8sInterface.CoreV1().Pods(p.k8sNameSpace)
+
+	if res.Memory <= 0 || res.Cpu <= 0 {
+		return errors.New("New max memory and CPU for a Pod must be positive and non-zero")
+	}
+
+	want := corev1.ResourceList{
+		corev1.ResourceMemory: *resource.NewQuantity(res.Memory, resource.BinarySI),
+		corev1.ResourceCPU:    *resource.NewMilliQuantity(res.Cpu, resource.DecimalSI),
+	}
+
+	// Retrying, because previous updates (e.g. relabelling may not be done yet - causing a conflict)
+	return retry.RetryOnConflict(retry.DefaultRetry, func() error {
+		pod, err := pods.Get(ctx, podName, metav1.GetOptions{})
+		if err != nil {
+			return err
+		}
+		pod.Spec.Containers[0].Resources.Requests = want
+		pod.Spec.Containers[0].Resources.Limits = want
+		_, err = pods.UpdateResize(ctx, podName, pod, metav1.UpdateOptions{})
+		return err
+	})
 }
 
 func (p *PodManager) DeletePod(ctx context.Context, podName string) error {
