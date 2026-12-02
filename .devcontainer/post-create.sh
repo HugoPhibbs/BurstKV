@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 sudo chown -R vscode:vscode /home/node/.claude
 
+echo 'PS1="${PS1%\\\$ }\n\$ "' >> /home/vscode/.bashrc
+
 sudo apt-get update
 sudo apt-get install -y redis-server
 
