@@ -98,6 +98,13 @@ func (mc *MockControllerClient) UpdateDatabase(
 	return &emptypb.Empty{}, nil
 }
 
+func (mc *MockControllerClient) UpdateController(
+	ctx context.Context,
+	req *controller_pb.UpdateControllerRequest,
+	opts ...grpc.CallOption) (*emptypb.Empty, error) {
+	return &emptypb.Empty{}, nil
+}
+
 func (mc *MockControllerClient) ResumeDatabase(
 	ctx context.Context,
 	req *controller_pb.ResumeDatabaseRequest,

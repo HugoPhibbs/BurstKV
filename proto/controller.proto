@@ -18,11 +18,17 @@ service Controller {
   rpc UpdateDatabase(UpdateDatabaseRequest) returns (google.protobuf.Empty);
   rpc GetControllerConfig(google.protobuf.Empty) returns (GetControllerConfigResponse);
   rpc GetDatabaseAuthToken(GetDatabaseAuthTokenRequest) returns (GetDatabaseAuthTokenResponse);
+  rpc UpdateController(UpdateControllerRequest) returns (google.protobuf.Empty);
 }
 message GetControllerConfigResponse {
   int64 proxy_port = 1;
   int64 idle_limit = 2;
   string storage_url = 3;
+}
+
+// Fields left unset (zero) are not changed. idle_limit is in seconds
+message UpdateControllerRequest {
+  int64 idle_limit = 1;
 }
 
 message GetSnapshotUploadURLRequest  { string database_id = 1; }

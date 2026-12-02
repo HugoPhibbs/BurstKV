@@ -87,12 +87,18 @@ func (c *cli) rootCmd() *cobra.Command {
 		c.deleteCmd(),
 		c.resumeCmd(),
 		c.connectCmd(),
+		c.dbUpdateCmd(),
+	)
+
+	configCmd := c.configCmd()
+
+	configCmd.AddCommand(
 		c.updateCmd(),
 	)
 
 	root.AddCommand(
 		c.statusCmd(),
-		c.configCmd(),
+		configCmd,
 		dbCmd,
 	)
 
@@ -135,6 +141,32 @@ func (c *cli) connectCmd() *cobra.Command {
 		},
 	}
 }
+
+func (c *cli) updateCmd() *cobra.Command {
+	var idleLimitSecs int64
+
+	cmd := &cobra.Command{
+		Use:   "update",
+		Short: "Update the internal configuration of the controller",
+		Args:  cobra.NoArgs,
+		Run: func(cmd *cobra.Command, args []string) {
+			ctx, cancel := context.WithTimeout(cmd.Context(), requestTimeout)
+			defer cancel()
+
+			_, err := c.client.UpdateController(ctx, &controller_pb.UpdateControllerRequest{
+				IdleLimit: idleLimitSecs,
+			})
+			if err != nil {
+				fmt.Println(err)
+				return
+			}
+		},
+	}
+
+	cmd.Flags().Int64VarP(&idleLimitSecs, "idle-limit", "i", 0, "Idling limit (in seconds) for databases before pausing them. 0 leaves it unchanged")
+	return cmd
+}
+
 
 func (c *cli) configCmd() *cobra.Command {
 	return &cobra.Command{
@@ -222,7 +254,7 @@ func (c *cli) deleteCmd() *cobra.Command {
 func (c *cli) statusCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "status",
-		Short: "Print the status of the controlle",
+		Short: "Print the status of the controller",
 		Args:  cobra.NoArgs,
 		Run: func(cmd *cobra.Command, args []string) {
 			ctx, cancel := context.WithTimeout(cmd.Context(), requestTimeout)
@@ -312,7 +344,7 @@ func formatPodResource(used int64, max int64) string {
 	return fmt.Sprintf("%d/%d", used, max)
 }
 
-func (c *cli) updateCmd() *cobra.Command {
+func (c *cli) dbUpdateCmd() *cobra.Command {
 	var maxMemMiB int64
 	var maxCPU int64
 
