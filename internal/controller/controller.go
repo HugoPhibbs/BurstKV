@@ -109,6 +109,22 @@ func (c *Controller) GetStatus(ctx context.Context) (*ControllerStatus, error) {
 	}, nil
 }
 
+type UpdateControllerParams struct {
+	IdleLimit time.Duration
+}
+
+func (c *Controller) UpdateController(ctx context.Context, updateParams UpdateControllerParams) error {
+	idleLimit := updateParams.IdleLimit
+	if idleLimit != 0 {
+		if idleLimit < 0 {
+			return errors.New("Idle limit cannot be negative")
+		}
+		c.idleLimit = idleLimit
+	}
+
+	return nil
+}
+
 // Returns a list of all database IDs managed by this DBManager.
 func (c *Controller) GetAllDatabaseIDs() []string {
 	ids := make([]string, 0, c.databases.Size())

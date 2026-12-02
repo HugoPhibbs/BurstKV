@@ -9,6 +9,7 @@ import (
 	"context"
 	"errors"
 	"net"
+	"time"
 
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
@@ -200,6 +201,21 @@ func (s *ControllerGRPCServer) UpdateDatabase(ctx context.Context, req *pb.Updat
 	}
 
 	if err := s.controller.UpdateDatabase(ctx, req.GetDatabaseId(), opts); err != nil {
+		return nil, toRPCStatusError(err)
+	}
+	return &emptypb.Empty{}, nil
+}
+
+func (s *ControllerGRPCServer) UpdateController(ctx context.Context, req *pb.UpdateControllerRequest) (*emptypb.Empty, error) {
+	if req.GetIdleLimit() < 0 {
+		return nil, status.Error(codes.InvalidArgument, "idle_limit cannot be negative")
+	}
+
+	params := controller.UpdateControllerParams{
+		IdleLimit: time.Duration(req.GetIdleLimit()) * time.Second,
+	}
+
+	if err := s.controller.UpdateController(ctx, params); err != nil {
 		return nil, toRPCStatusError(err)
 	}
 	return &emptypb.Empty{}, nil

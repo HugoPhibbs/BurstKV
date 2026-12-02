@@ -32,6 +32,7 @@ const (
 	Controller_UpdateDatabase_FullMethodName       = "/controller.Controller/UpdateDatabase"
 	Controller_GetControllerConfig_FullMethodName  = "/controller.Controller/GetControllerConfig"
 	Controller_GetDatabaseAuthToken_FullMethodName = "/controller.Controller/GetDatabaseAuthToken"
+	Controller_UpdateController_FullMethodName     = "/controller.Controller/UpdateController"
 )
 
 // ControllerClient is the client API for Controller service.
@@ -50,6 +51,7 @@ type ControllerClient interface {
 	UpdateDatabase(ctx context.Context, in *UpdateDatabaseRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
 	GetControllerConfig(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (*GetControllerConfigResponse, error)
 	GetDatabaseAuthToken(ctx context.Context, in *GetDatabaseAuthTokenRequest, opts ...grpc.CallOption) (*GetDatabaseAuthTokenResponse, error)
+	UpdateController(ctx context.Context, in *UpdateControllerRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
 }
 
 type controllerClient struct {
@@ -180,6 +182,16 @@ func (c *controllerClient) GetDatabaseAuthToken(ctx context.Context, in *GetData
 	return out, nil
 }
 
+func (c *controllerClient) UpdateController(ctx context.Context, in *UpdateControllerRequest, opts ...grpc.CallOption) (*emptypb.Empty, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(emptypb.Empty)
+	err := c.cc.Invoke(ctx, Controller_UpdateController_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // ControllerServer is the server API for Controller service.
 // All implementations must embed UnimplementedControllerServer
 // for forward compatibility.
@@ -196,6 +208,7 @@ type ControllerServer interface {
 	UpdateDatabase(context.Context, *UpdateDatabaseRequest) (*emptypb.Empty, error)
 	GetControllerConfig(context.Context, *emptypb.Empty) (*GetControllerConfigResponse, error)
 	GetDatabaseAuthToken(context.Context, *GetDatabaseAuthTokenRequest) (*GetDatabaseAuthTokenResponse, error)
+	UpdateController(context.Context, *UpdateControllerRequest) (*emptypb.Empty, error)
 	mustEmbedUnimplementedControllerServer()
 }
 
@@ -241,6 +254,9 @@ func (UnimplementedControllerServer) GetControllerConfig(context.Context, *empty
 }
 func (UnimplementedControllerServer) GetDatabaseAuthToken(context.Context, *GetDatabaseAuthTokenRequest) (*GetDatabaseAuthTokenResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetDatabaseAuthToken not implemented")
+}
+func (UnimplementedControllerServer) UpdateController(context.Context, *UpdateControllerRequest) (*emptypb.Empty, error) {
+	return nil, status.Error(codes.Unimplemented, "method UpdateController not implemented")
 }
 func (UnimplementedControllerServer) mustEmbedUnimplementedControllerServer() {}
 func (UnimplementedControllerServer) testEmbeddedByValue()                    {}
@@ -479,6 +495,24 @@ func _Controller_GetDatabaseAuthToken_Handler(srv interface{}, ctx context.Conte
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Controller_UpdateController_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UpdateControllerRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ControllerServer).UpdateController(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Controller_UpdateController_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ControllerServer).UpdateController(ctx, req.(*UpdateControllerRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // Controller_ServiceDesc is the grpc.ServiceDesc for Controller service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -533,6 +567,10 @@ var Controller_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetDatabaseAuthToken",
 			Handler:    _Controller_GetDatabaseAuthToken_Handler,
+		},
+		{
+			MethodName: "UpdateController",
+			Handler:    _Controller_UpdateController_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},
