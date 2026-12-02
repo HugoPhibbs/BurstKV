@@ -29,6 +29,10 @@ func (m *fakePodManager) NumberOfWarmPods(ctx context.Context) (int, error) {
 	return m.available, nil
 }
 
+func (m *fakePodManager) ResizePod(ctx context.Context, podName string, res *pod_resources.PodResources) error {
+	return nil
+}
+
 func (m *fakePodManager) ClaimWarmPod(ctx context.Context, maxResources *pod_resources.PodResources) (*pod.Pod, error) {
 	if m.claimed >= m.available {
 		return nil, core.ErrNoAvailablePods

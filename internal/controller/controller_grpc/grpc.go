@@ -86,11 +86,11 @@ func toPBDatabaseStatus(dbs *database_status.DatabaseStatus) *pb.DatabaseStatus 
 	}
 }
 
-func toPBPodResource(r *pod_resources.PodResources) *pb.PodResource {
+func toPBPodResource(r *pod_resources.PodResources) *pb.PodResources {
 	if r == nil {
 		return nil
 	}
-	return &pb.PodResource{Memory: r.Memory, Cpu: r.Cpu}
+	return &pb.PodResources{Memory: r.Memory, Cpu: r.Cpu}
 }
 
 func (s *ControllerGRPCServer) GetSnapshotPutURL(ctx context.Context, req *pb.GetSnapshotUploadURLRequest) (*pb.GetSnapshotUploadURLResponse, error) {
@@ -121,8 +121,8 @@ func (s *ControllerGRPCServer) RequestMigration(ctx context.Context, req *pb.Req
 
 func (s *ControllerGRPCServer) CreateDatabase(ctx context.Context, req *pb.CreateDatabaseRequest) (*pb.CreateDatabaseResponse, error) {
 	maxResources := fromPBPodResource(req.GetMaxPodResources())
-	if maxResources == nil || maxResources.Memory <= 0 || maxResources.Cpu <= 0 {
-		return nil, status.Error(codes.InvalidArgument, "max_pod_resources must have positive memory and cpu")
+	if maxResources != nil && (maxResources.Memory < 0 || maxResources.Cpu < 0) {
+		return nil, status.Error(codes.InvalidArgument, "if max_pod_resources is set it must have non-negative memory or cpu")
 	}
 
 	id, password, err := s.controller.CreateDatabase(ctx, maxResources)
@@ -133,7 +133,7 @@ func (s *ControllerGRPCServer) CreateDatabase(ctx context.Context, req *pb.Creat
 }
 
 // The reverse of toPBPodResource
-func fromPBPodResource(r *pb.PodResource) *pod_resources.PodResources {
+func fromPBPodResource(r *pb.PodResources) *pod_resources.PodResources {
 	if r == nil {
 		return nil
 	}
@@ -183,6 +183,23 @@ func (s *ControllerGRPCServer) GetControllerStatus(ctx context.Context, _ *empty
 
 func (s *ControllerGRPCServer) DeleteDatabase(ctx context.Context, req *pb.DeleteDatabaseRequest) (*emptypb.Empty, error) {
 	if err := s.controller.DeleteDatabase(ctx, req.GetDatabaseId()); err != nil {
+		return nil, toRPCStatusError(err)
+	}
+	return &emptypb.Empty{}, nil
+}
+
+func (s *ControllerGRPCServer) UpdateDatabase(ctx context.Context, req *pb.UpdateDatabaseRequest) (*emptypb.Empty, error) {
+	opts := &controller.UpdateDatabaseOptions{}
+
+	if req.GetMaxPodResources() != nil {
+		maxResources := fromPBPodResource(req.GetMaxPodResources())
+		if maxResources.Memory < 0 || maxResources.Cpu < 0 {
+			return nil, status.Error(codes.InvalidArgument, "max_pod_resources cannot have negative memory or cpu")
+		}
+		opts.MaxResources = maxResources
+	}
+
+	if err := s.controller.UpdateDatabase(ctx, req.GetDatabaseId(), opts); err != nil {
 		return nil, toRPCStatusError(err)
 	}
 	return &emptypb.Empty{}, nil

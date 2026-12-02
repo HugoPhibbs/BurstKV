@@ -9,6 +9,7 @@ import (
 	"burstkv/internal/db_pod/db_pod_pb"
 	"burstkv/internal/utils"
 	"context"
+	"errors"
 	"fmt"
 	"log"
 	"net"
@@ -29,6 +30,7 @@ type PodManager interface {
 	NumberOfWarmPods(ctx context.Context) (int, error)
 	PodMaxResources(ctx context.Context, podName string) (*pod_resources.PodResources, error)
 	PodUsedResources(ctx context.Context, podName string) (*pod_resources.PodResources, error)
+	ResizePod(ctx context.Context, podName string, res *pod_resources.PodResources) error
 }
 
 type PodGRPCClientFactory interface {
@@ -156,6 +158,31 @@ func (c *Controller) DeleteAllDatabases(ctx context.Context) error {
 			return err
 		}
 	}
+	return nil
+}
+
+type UpdateDatabaseOptions struct {
+	MaxResources *pod_resources.PodResources
+}
+
+func (c *Controller) UpdateDatabase(ctx context.Context, databaseID string, updateParams *UpdateDatabaseOptions) error {
+	if updateParams == nil {
+		return errors.New("Update parameters cannot be nil")
+	}
+
+	db, exists := c.databases.Load(databaseID)
+
+	if !exists {
+		return core.ErrDatabaseNotFound
+	}
+
+	if updateParams.MaxResources != nil {
+		err := c.podManager.ResizePod(ctx, db.Pod().Name(), updateParams.MaxResources)
+		if err != nil {
+			return err
+		}
+	}
+
 	return nil
 }
 

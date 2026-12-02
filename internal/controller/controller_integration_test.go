@@ -67,6 +67,10 @@ func (pm *fakePodManager) PodMaxResources(ctx context.Context, podName string) (
 	return nil, nil // TODO
 }
 
+func (pm *fakePodManager) ResizePod(ctx context.Context, podName string, res *pod_resources.PodResources) error {
+	return nil
+}
+
 func TestMain(m *testing.M) {
 	if err := buildDBPodImage(); err != nil {
 		log.Fatalf("building db_pod image: %v", err)

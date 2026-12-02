@@ -29,6 +29,7 @@ const (
 	Controller_PauseDatabase_FullMethodName        = "/controller.Controller/PauseDatabase"
 	Controller_ResumeDatabase_FullMethodName       = "/controller.Controller/ResumeDatabase"
 	Controller_DeleteDatabase_FullMethodName       = "/controller.Controller/DeleteDatabase"
+	Controller_UpdateDatabase_FullMethodName       = "/controller.Controller/UpdateDatabase"
 	Controller_GetControllerConfig_FullMethodName  = "/controller.Controller/GetControllerConfig"
 	Controller_GetDatabaseAuthToken_FullMethodName = "/controller.Controller/GetDatabaseAuthToken"
 )
@@ -46,6 +47,7 @@ type ControllerClient interface {
 	PauseDatabase(ctx context.Context, in *PauseDatabaseRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
 	ResumeDatabase(ctx context.Context, in *ResumeDatabaseRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
 	DeleteDatabase(ctx context.Context, in *DeleteDatabaseRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
+	UpdateDatabase(ctx context.Context, in *UpdateDatabaseRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
 	GetControllerConfig(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (*GetControllerConfigResponse, error)
 	GetDatabaseAuthToken(ctx context.Context, in *GetDatabaseAuthTokenRequest, opts ...grpc.CallOption) (*GetDatabaseAuthTokenResponse, error)
 }
@@ -148,6 +150,16 @@ func (c *controllerClient) DeleteDatabase(ctx context.Context, in *DeleteDatabas
 	return out, nil
 }
 
+func (c *controllerClient) UpdateDatabase(ctx context.Context, in *UpdateDatabaseRequest, opts ...grpc.CallOption) (*emptypb.Empty, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(emptypb.Empty)
+	err := c.cc.Invoke(ctx, Controller_UpdateDatabase_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *controllerClient) GetControllerConfig(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (*GetControllerConfigResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(GetControllerConfigResponse)
@@ -181,6 +193,7 @@ type ControllerServer interface {
 	PauseDatabase(context.Context, *PauseDatabaseRequest) (*emptypb.Empty, error)
 	ResumeDatabase(context.Context, *ResumeDatabaseRequest) (*emptypb.Empty, error)
 	DeleteDatabase(context.Context, *DeleteDatabaseRequest) (*emptypb.Empty, error)
+	UpdateDatabase(context.Context, *UpdateDatabaseRequest) (*emptypb.Empty, error)
 	GetControllerConfig(context.Context, *emptypb.Empty) (*GetControllerConfigResponse, error)
 	GetDatabaseAuthToken(context.Context, *GetDatabaseAuthTokenRequest) (*GetDatabaseAuthTokenResponse, error)
 	mustEmbedUnimplementedControllerServer()
@@ -219,6 +232,9 @@ func (UnimplementedControllerServer) ResumeDatabase(context.Context, *ResumeData
 }
 func (UnimplementedControllerServer) DeleteDatabase(context.Context, *DeleteDatabaseRequest) (*emptypb.Empty, error) {
 	return nil, status.Error(codes.Unimplemented, "method DeleteDatabase not implemented")
+}
+func (UnimplementedControllerServer) UpdateDatabase(context.Context, *UpdateDatabaseRequest) (*emptypb.Empty, error) {
+	return nil, status.Error(codes.Unimplemented, "method UpdateDatabase not implemented")
 }
 func (UnimplementedControllerServer) GetControllerConfig(context.Context, *emptypb.Empty) (*GetControllerConfigResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetControllerConfig not implemented")
@@ -409,6 +425,24 @@ func _Controller_DeleteDatabase_Handler(srv interface{}, ctx context.Context, de
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Controller_UpdateDatabase_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UpdateDatabaseRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ControllerServer).UpdateDatabase(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Controller_UpdateDatabase_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ControllerServer).UpdateDatabase(ctx, req.(*UpdateDatabaseRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _Controller_GetControllerConfig_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(emptypb.Empty)
 	if err := dec(in); err != nil {
@@ -487,6 +521,10 @@ var Controller_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "DeleteDatabase",
 			Handler:    _Controller_DeleteDatabase_Handler,
+		},
+		{
+			MethodName: "UpdateDatabase",
+			Handler:    _Controller_UpdateDatabase_Handler,
 		},
 		{
 			MethodName: "GetControllerConfig",

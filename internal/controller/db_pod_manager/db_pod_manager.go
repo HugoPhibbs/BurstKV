@@ -103,7 +103,7 @@ func (p *PodManager) ClaimWarmPod(ctx context.Context, maxResources *pod_resourc
 
 	if claimedPod != nil {
 		if maxResources != nil {
-			err := p.resizePod(ctx, claimedPod.Name(), maxResources)
+			err := p.ResizePod(ctx, claimedPod.Name(), maxResources)
 			if err != nil {
 				errDel := p.DeletePod(ctx, claimedPod.Name())
 				if errDel != nil {
@@ -118,26 +118,39 @@ func (p *PodManager) ClaimWarmPod(ctx context.Context, maxResources *pod_resourc
 }
 
 // Resize a Pod
-func (p *PodManager) resizePod(ctx context.Context, podName string, res *pod_resources.PodResources) error {
+func (p *PodManager) ResizePod(ctx context.Context, podName string, res *pod_resources.PodResources) error {
+	if res.Memory < 0 || res.Cpu < 0 {
+		return errors.New("max memory and CPU for a Pod cannot be negative")
+	}
+	if res.Memory == 0 && res.Cpu == 0 {
+		return nil
+	}
+
 	pods := p.k8sInterface.CoreV1().Pods(p.k8sNameSpace)
 
-	if res.Memory <= 0 || res.Cpu <= 0 {
-		return errors.New("New max memory and CPU for a Pod must be positive and non-zero")
-	}
-
-	want := corev1.ResourceList{
-		corev1.ResourceMemory: *resource.NewQuantity(res.Memory, resource.BinarySI),
-		corev1.ResourceCPU:    *resource.NewMilliQuantity(res.Cpu, resource.DecimalSI),
-	}
-
-	// Retrying, because previous updates (e.g. relabelling may not be done yet - causing a conflict)
 	return retry.RetryOnConflict(retry.DefaultRetry, func() error {
 		pod, err := pods.Get(ctx, podName, metav1.GetOptions{})
 		if err != nil {
 			return err
 		}
-		pod.Spec.Containers[0].Resources.Requests = want
-		pod.Spec.Containers[0].Resources.Limits = want
+		r := &pod.Spec.Containers[0].Resources
+		if r.Requests == nil {
+			r.Requests = corev1.ResourceList{}
+		}
+		if r.Limits == nil {
+			r.Limits = corev1.ResourceList{}
+		}
+		// Only set memory and CPU if they are positive and non-negative
+		if res.Memory > 0 {
+			q := *resource.NewQuantity(res.Memory, resource.BinarySI)
+			r.Requests[corev1.ResourceMemory] = q
+			r.Limits[corev1.ResourceMemory] = q
+		}
+		if res.Cpu > 0 {
+			q := *resource.NewMilliQuantity(res.Cpu, resource.DecimalSI)
+			r.Requests[corev1.ResourceCPU] = q
+			r.Limits[corev1.ResourceCPU] = q
+		}
 		_, err = pods.UpdateResize(ctx, podName, pod, metav1.UpdateOptions{})
 		return err
 	})

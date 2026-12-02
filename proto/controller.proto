@@ -15,6 +15,7 @@ service Controller {
   rpc PauseDatabase(PauseDatabaseRequest) returns (google.protobuf.Empty);
   rpc ResumeDatabase(ResumeDatabaseRequest) returns (google.protobuf.Empty);
   rpc DeleteDatabase(DeleteDatabaseRequest) returns (google.protobuf.Empty);
+  rpc UpdateDatabase(UpdateDatabaseRequest) returns (google.protobuf.Empty);
   rpc GetControllerConfig(google.protobuf.Empty) returns (GetControllerConfigResponse);
   rpc GetDatabaseAuthToken(GetDatabaseAuthTokenRequest) returns (GetDatabaseAuthTokenResponse);
 }
@@ -35,8 +36,8 @@ message GetDatabaseStatusRequest {string database_id = 1;}
 message DatabaseStatus {
   bool        running            = 1;
   string      PodName            = 2;
-  PodResource max_pod_resources  = 3;
-  PodResource used_pod_resources = 4;
+  PodResources max_pod_resources  = 3;
+  PodResources used_pod_resources = 4;
 }
 
 message GetDatabaseStatusResponse {
@@ -47,7 +48,7 @@ message GetAllDatabaseStatusResponse {
   map<string, DatabaseStatus> statuses = 1;
 }
 
-message PodResource {
+message PodResources {
   int64 memory = 1;
   int64 cpu    = 2;
 }
@@ -67,7 +68,7 @@ message GetDatabaseAuthTokenResponse {
 
 // memory is in bytes, cpu is in millicores
 message CreateDatabaseRequest {
-  PodResource max_pod_resources = 1;
+  PodResources max_pod_resources = 1;
 }
 
 message CreateDatabaseResponse {
@@ -80,3 +81,9 @@ message PauseDatabaseRequest  { string database_id = 1; }
 message ResumeDatabaseRequest { string database_id = 1; }
 
 message DeleteDatabaseRequest { string database_id = 1; }
+
+// Fields left unset are not changed. memory is in bytes, cpu is in millicores
+message UpdateDatabaseRequest {
+  string      database_id       = 1;
+  PodResources max_pod_resources = 2;
+}

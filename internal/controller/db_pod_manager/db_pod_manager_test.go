@@ -81,7 +81,7 @@ func TestPodManager_TestResizingClaimedPod(t *testing.T) {
 		Cpu:    100,
 	}
 
-	require.NoError(t, pm.resizePod(ctx, "pod-1", newMaxResources))
+	require.NoError(t, pm.ResizePod(ctx, "pod-1", newMaxResources))
 
 	setMaxResources, err := pm.PodMaxResources(ctx, "pod-1")
 	require.NoError(t, err)
@@ -93,11 +93,11 @@ func TestPodManager_TestResizingClaimedPod(t *testing.T) {
 		Memory: -1,
 		Cpu:    100,
 	}
-	require.Error(t, pm.resizePod(ctx, "pod-2", newMaxResources))
+	require.Error(t, pm.ResizePod(ctx, "pod-2", newMaxResources))
 
 	newMaxResources = &pod_resources.PodResources{
 		Memory: 64,
 		Cpu:    0,
 	}
-	require.Error(t, pm.resizePod(ctx, "pod-2", newMaxResources))
+	require.Error(t, pm.ResizePod(ctx, "pod-2", newMaxResources))
 }
