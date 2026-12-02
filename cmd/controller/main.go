@@ -52,6 +52,7 @@ func main() {
 	grpcClientFactory := pod_grpc_client_factory.NewPodGRPCClientFactory(*grpcPodPort)
 
 	newController := controller.NewController(toSecondsDuration(idleLimit), toSecondsDuration(reaperInterval), snapshotStorage, *podRedisPort, podManager, grpcClientFactory)
+	newController.StartIdleDatabaseReaper(ctx)
 
 	go func() {
 		proxyAddr := utils.PortToLocalAddr(*proxyPort)

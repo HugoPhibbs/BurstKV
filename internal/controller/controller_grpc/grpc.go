@@ -16,6 +16,7 @@ import (
 	"google.golang.org/grpc/peer"
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/emptypb"
+	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
 type ControllerGRPCServer struct {
@@ -84,7 +85,17 @@ func toPBDatabaseStatus(dbs *database_status.DatabaseStatus) *pb.DatabaseStatus 
 		PodName:          dbs.PodName,
 		MaxPodResources:  toPBPodResource(dbs.MaxPodResources),
 		UsedPodResources: toPBPodResource(dbs.UsedPodResources),
+		LatestActivity:   toPBTimestamp(dbs.LatestActivityTime),
+		CreatedTime:      toPBTimestamp(dbs.CreatedTime),
 	}
+}
+
+// Converts to a protobuf Timestamp, preserving nil as "unset"
+func toPBTimestamp(t *time.Time) *timestamppb.Timestamp {
+	if t == nil {
+		return nil
+	}
+	return timestamppb.New(*t)
 }
 
 func toPBPodResource(r *pod_resources.PodResources) *pb.PodResources {
@@ -163,9 +174,10 @@ func (s *ControllerGRPCServer) GetControllerConfig(ctx context.Context, _ *empty
 	}
 
 	return &pb.GetControllerConfigResponse{
-		ProxyPort:  int64(config.ProxyPort),
-		StorageUrl: config.StorageURL,
-		IdleLimit:  int64(config.IdleLimit),
+		ProxyPort:      int64(config.ProxyPort),
+		StorageUrl:     config.StorageURL,
+		IdleLimit:      int64(config.IdleLimit),
+		ReaperInterval: int64(config.ReaperInterval),
 	}, nil
 }
 
@@ -210,9 +222,13 @@ func (s *ControllerGRPCServer) UpdateController(ctx context.Context, req *pb.Upd
 	if req.GetIdleLimit() < 0 {
 		return nil, status.Error(codes.InvalidArgument, "idle_limit cannot be negative")
 	}
+	if req.GetReaperInterval() < 0 {
+		return nil, status.Error(codes.InvalidArgument, "reaper_interval cannot be negative")
+	}
 
 	params := controller.UpdateControllerParams{
-		IdleLimit: time.Duration(req.GetIdleLimit()) * time.Second,
+		IdleLimit:      time.Duration(req.GetIdleLimit()) * time.Second,
+		ReaperInterval: time.Duration(req.GetReaperInterval()) * time.Second,
 	}
 
 	if err := s.controller.UpdateController(ctx, params); err != nil {

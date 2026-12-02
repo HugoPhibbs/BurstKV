@@ -10,6 +10,7 @@ import (
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	emptypb "google.golang.org/protobuf/types/known/emptypb"
+	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
 	reflect "reflect"
 	sync "sync"
 	unsafe "unsafe"
@@ -23,12 +24,13 @@ const (
 )
 
 type GetControllerConfigResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	ProxyPort     int64                  `protobuf:"varint,1,opt,name=proxy_port,json=proxyPort,proto3" json:"proxy_port,omitempty"`
-	IdleLimit     int64                  `protobuf:"varint,2,opt,name=idle_limit,json=idleLimit,proto3" json:"idle_limit,omitempty"`
-	StorageUrl    string                 `protobuf:"bytes,3,opt,name=storage_url,json=storageUrl,proto3" json:"storage_url,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	ProxyPort      int64                  `protobuf:"varint,1,opt,name=proxy_port,json=proxyPort,proto3" json:"proxy_port,omitempty"`
+	IdleLimit      int64                  `protobuf:"varint,2,opt,name=idle_limit,json=idleLimit,proto3" json:"idle_limit,omitempty"`
+	StorageUrl     string                 `protobuf:"bytes,3,opt,name=storage_url,json=storageUrl,proto3" json:"storage_url,omitempty"`
+	ReaperInterval int64                  `protobuf:"varint,4,opt,name=reaper_interval,json=reaperInterval,proto3" json:"reaper_interval,omitempty"` // in seconds
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *GetControllerConfigResponse) Reset() {
@@ -82,12 +84,20 @@ func (x *GetControllerConfigResponse) GetStorageUrl() string {
 	return ""
 }
 
-// Fields left unset (zero) are not changed. idle_limit is in seconds
+func (x *GetControllerConfigResponse) GetReaperInterval() int64 {
+	if x != nil {
+		return x.ReaperInterval
+	}
+	return 0
+}
+
+// Fields left unset (zero) are not changed. Durations are in seconds
 type UpdateControllerRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	IdleLimit     int64                  `protobuf:"varint,1,opt,name=idle_limit,json=idleLimit,proto3" json:"idle_limit,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	IdleLimit      int64                  `protobuf:"varint,1,opt,name=idle_limit,json=idleLimit,proto3" json:"idle_limit,omitempty"`
+	ReaperInterval int64                  `protobuf:"varint,2,opt,name=reaper_interval,json=reaperInterval,proto3" json:"reaper_interval,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *UpdateControllerRequest) Reset() {
@@ -123,6 +133,13 @@ func (*UpdateControllerRequest) Descriptor() ([]byte, []int) {
 func (x *UpdateControllerRequest) GetIdleLimit() int64 {
 	if x != nil {
 		return x.IdleLimit
+	}
+	return 0
+}
+
+func (x *UpdateControllerRequest) GetReaperInterval() int64 {
+	if x != nil {
+		return x.ReaperInterval
 	}
 	return 0
 }
@@ -309,6 +326,8 @@ type DatabaseStatus struct {
 	PodName          string                 `protobuf:"bytes,2,opt,name=PodName,proto3" json:"PodName,omitempty"`
 	MaxPodResources  *PodResources          `protobuf:"bytes,3,opt,name=max_pod_resources,json=maxPodResources,proto3" json:"max_pod_resources,omitempty"`
 	UsedPodResources *PodResources          `protobuf:"bytes,4,opt,name=used_pod_resources,json=usedPodResources,proto3" json:"used_pod_resources,omitempty"`
+	LatestActivity   *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=latest_activity,json=latestActivity,proto3" json:"latest_activity,omitempty"` // unset if the database has had no activity
+	CreatedTime      *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=created_time,json=createdTime,proto3" json:"created_time,omitempty"`
 	unknownFields    protoimpl.UnknownFields
 	sizeCache        protoimpl.SizeCache
 }
@@ -367,6 +386,20 @@ func (x *DatabaseStatus) GetMaxPodResources() *PodResources {
 func (x *DatabaseStatus) GetUsedPodResources() *PodResources {
 	if x != nil {
 		return x.UsedPodResources
+	}
+	return nil
+}
+
+func (x *DatabaseStatus) GetLatestActivity() *timestamppb.Timestamp {
+	if x != nil {
+		return x.LatestActivity
+	}
+	return nil
+}
+
+func (x *DatabaseStatus) GetCreatedTime() *timestamppb.Timestamp {
+	if x != nil {
+		return x.CreatedTime
 	}
 	return nil
 }
@@ -938,17 +971,19 @@ var File_proto_controller_proto protoreflect.FileDescriptor
 const file_proto_controller_proto_rawDesc = "" +
 	"\n" +
 	"\x16proto/controller.proto\x12\n" +
-	"controller\x1a\x1bgoogle/protobuf/empty.proto\"|\n" +
+	"controller\x1a\x1bgoogle/protobuf/empty.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xa5\x01\n" +
 	"\x1bGetControllerConfigResponse\x12\x1d\n" +
 	"\n" +
 	"proxy_port\x18\x01 \x01(\x03R\tproxyPort\x12\x1d\n" +
 	"\n" +
 	"idle_limit\x18\x02 \x01(\x03R\tidleLimit\x12\x1f\n" +
 	"\vstorage_url\x18\x03 \x01(\tR\n" +
-	"storageUrl\"8\n" +
+	"storageUrl\x12'\n" +
+	"\x0freaper_interval\x18\x04 \x01(\x03R\x0ereaperInterval\"a\n" +
 	"\x17UpdateControllerRequest\x12\x1d\n" +
 	"\n" +
-	"idle_limit\x18\x01 \x01(\x03R\tidleLimit\">\n" +
+	"idle_limit\x18\x01 \x01(\x03R\tidleLimit\x12'\n" +
+	"\x0freaper_interval\x18\x02 \x01(\x03R\x0ereaperInterval\">\n" +
 	"\x1bGetSnapshotUploadURLRequest\x12\x1f\n" +
 	"\vdatabase_id\x18\x01 \x01(\tR\n" +
 	"databaseId\":\n" +
@@ -959,12 +994,14 @@ const file_proto_controller_proto_rawDesc = "" +
 	"\x03url\x18\x01 \x01(\tR\x03url\";\n" +
 	"\x18GetDatabaseStatusRequest\x12\x1f\n" +
 	"\vdatabase_id\x18\x01 \x01(\tR\n" +
-	"databaseId\"\xd2\x01\n" +
+	"databaseId\"\xd6\x02\n" +
 	"\x0eDatabaseStatus\x12\x18\n" +
 	"\arunning\x18\x01 \x01(\bR\arunning\x12\x18\n" +
 	"\aPodName\x18\x02 \x01(\tR\aPodName\x12D\n" +
 	"\x11max_pod_resources\x18\x03 \x01(\v2\x18.controller.PodResourcesR\x0fmaxPodResources\x12F\n" +
-	"\x12used_pod_resources\x18\x04 \x01(\v2\x18.controller.PodResourcesR\x10usedPodResources\"O\n" +
+	"\x12used_pod_resources\x18\x04 \x01(\v2\x18.controller.PodResourcesR\x10usedPodResources\x12C\n" +
+	"\x0flatest_activity\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\x0elatestActivity\x12=\n" +
+	"\fcreated_time\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\vcreatedTime\"O\n" +
 	"\x19GetDatabaseStatusResponse\x122\n" +
 	"\x06status\x18\x01 \x01(\v2\x1a.controller.DatabaseStatusR\x06status\"\xcb\x01\n" +
 	"\x1cGetAllDatabaseStatusResponse\x12R\n" +
@@ -1052,47 +1089,50 @@ var file_proto_controller_proto_goTypes = []any{
 	(*DeleteDatabaseRequest)(nil),        // 17: controller.DeleteDatabaseRequest
 	(*UpdateDatabaseRequest)(nil),        // 18: controller.UpdateDatabaseRequest
 	nil,                                  // 19: controller.GetAllDatabaseStatusResponse.StatusesEntry
-	(*emptypb.Empty)(nil),                // 20: google.protobuf.Empty
+	(*timestamppb.Timestamp)(nil),        // 20: google.protobuf.Timestamp
+	(*emptypb.Empty)(nil),                // 21: google.protobuf.Empty
 }
 var file_proto_controller_proto_depIdxs = []int32{
 	9,  // 0: controller.DatabaseStatus.max_pod_resources:type_name -> controller.PodResources
 	9,  // 1: controller.DatabaseStatus.used_pod_resources:type_name -> controller.PodResources
-	6,  // 2: controller.GetDatabaseStatusResponse.status:type_name -> controller.DatabaseStatus
-	19, // 3: controller.GetAllDatabaseStatusResponse.statuses:type_name -> controller.GetAllDatabaseStatusResponse.StatusesEntry
-	9,  // 4: controller.CreateDatabaseRequest.max_pod_resources:type_name -> controller.PodResources
-	9,  // 5: controller.UpdateDatabaseRequest.max_pod_resources:type_name -> controller.PodResources
-	6,  // 6: controller.GetAllDatabaseStatusResponse.StatusesEntry.value:type_name -> controller.DatabaseStatus
-	2,  // 7: controller.Controller.GetSnapshotPutURL:input_type -> controller.GetSnapshotUploadURLRequest
-	3,  // 8: controller.Controller.RequestMigration:input_type -> controller.RequestMigrationRequest
-	5,  // 9: controller.Controller.GetDatabaseStatus:input_type -> controller.GetDatabaseStatusRequest
-	20, // 10: controller.Controller.GetAllDatabaseStatus:input_type -> google.protobuf.Empty
-	20, // 11: controller.Controller.GetControllerStatus:input_type -> google.protobuf.Empty
-	13, // 12: controller.Controller.CreateDatabase:input_type -> controller.CreateDatabaseRequest
-	15, // 13: controller.Controller.PauseDatabase:input_type -> controller.PauseDatabaseRequest
-	16, // 14: controller.Controller.ResumeDatabase:input_type -> controller.ResumeDatabaseRequest
-	17, // 15: controller.Controller.DeleteDatabase:input_type -> controller.DeleteDatabaseRequest
-	18, // 16: controller.Controller.UpdateDatabase:input_type -> controller.UpdateDatabaseRequest
-	20, // 17: controller.Controller.GetControllerConfig:input_type -> google.protobuf.Empty
-	11, // 18: controller.Controller.GetDatabaseAuthToken:input_type -> controller.GetDatabaseAuthTokenRequest
-	1,  // 19: controller.Controller.UpdateController:input_type -> controller.UpdateControllerRequest
-	4,  // 20: controller.Controller.GetSnapshotPutURL:output_type -> controller.GetSnapshotUploadURLResponse
-	20, // 21: controller.Controller.RequestMigration:output_type -> google.protobuf.Empty
-	7,  // 22: controller.Controller.GetDatabaseStatus:output_type -> controller.GetDatabaseStatusResponse
-	8,  // 23: controller.Controller.GetAllDatabaseStatus:output_type -> controller.GetAllDatabaseStatusResponse
-	10, // 24: controller.Controller.GetControllerStatus:output_type -> controller.GetControllerStatusResponse
-	14, // 25: controller.Controller.CreateDatabase:output_type -> controller.CreateDatabaseResponse
-	20, // 26: controller.Controller.PauseDatabase:output_type -> google.protobuf.Empty
-	20, // 27: controller.Controller.ResumeDatabase:output_type -> google.protobuf.Empty
-	20, // 28: controller.Controller.DeleteDatabase:output_type -> google.protobuf.Empty
-	20, // 29: controller.Controller.UpdateDatabase:output_type -> google.protobuf.Empty
-	0,  // 30: controller.Controller.GetControllerConfig:output_type -> controller.GetControllerConfigResponse
-	12, // 31: controller.Controller.GetDatabaseAuthToken:output_type -> controller.GetDatabaseAuthTokenResponse
-	20, // 32: controller.Controller.UpdateController:output_type -> google.protobuf.Empty
-	20, // [20:33] is the sub-list for method output_type
-	7,  // [7:20] is the sub-list for method input_type
-	7,  // [7:7] is the sub-list for extension type_name
-	7,  // [7:7] is the sub-list for extension extendee
-	0,  // [0:7] is the sub-list for field type_name
+	20, // 2: controller.DatabaseStatus.latest_activity:type_name -> google.protobuf.Timestamp
+	20, // 3: controller.DatabaseStatus.created_time:type_name -> google.protobuf.Timestamp
+	6,  // 4: controller.GetDatabaseStatusResponse.status:type_name -> controller.DatabaseStatus
+	19, // 5: controller.GetAllDatabaseStatusResponse.statuses:type_name -> controller.GetAllDatabaseStatusResponse.StatusesEntry
+	9,  // 6: controller.CreateDatabaseRequest.max_pod_resources:type_name -> controller.PodResources
+	9,  // 7: controller.UpdateDatabaseRequest.max_pod_resources:type_name -> controller.PodResources
+	6,  // 8: controller.GetAllDatabaseStatusResponse.StatusesEntry.value:type_name -> controller.DatabaseStatus
+	2,  // 9: controller.Controller.GetSnapshotPutURL:input_type -> controller.GetSnapshotUploadURLRequest
+	3,  // 10: controller.Controller.RequestMigration:input_type -> controller.RequestMigrationRequest
+	5,  // 11: controller.Controller.GetDatabaseStatus:input_type -> controller.GetDatabaseStatusRequest
+	21, // 12: controller.Controller.GetAllDatabaseStatus:input_type -> google.protobuf.Empty
+	21, // 13: controller.Controller.GetControllerStatus:input_type -> google.protobuf.Empty
+	13, // 14: controller.Controller.CreateDatabase:input_type -> controller.CreateDatabaseRequest
+	15, // 15: controller.Controller.PauseDatabase:input_type -> controller.PauseDatabaseRequest
+	16, // 16: controller.Controller.ResumeDatabase:input_type -> controller.ResumeDatabaseRequest
+	17, // 17: controller.Controller.DeleteDatabase:input_type -> controller.DeleteDatabaseRequest
+	18, // 18: controller.Controller.UpdateDatabase:input_type -> controller.UpdateDatabaseRequest
+	21, // 19: controller.Controller.GetControllerConfig:input_type -> google.protobuf.Empty
+	11, // 20: controller.Controller.GetDatabaseAuthToken:input_type -> controller.GetDatabaseAuthTokenRequest
+	1,  // 21: controller.Controller.UpdateController:input_type -> controller.UpdateControllerRequest
+	4,  // 22: controller.Controller.GetSnapshotPutURL:output_type -> controller.GetSnapshotUploadURLResponse
+	21, // 23: controller.Controller.RequestMigration:output_type -> google.protobuf.Empty
+	7,  // 24: controller.Controller.GetDatabaseStatus:output_type -> controller.GetDatabaseStatusResponse
+	8,  // 25: controller.Controller.GetAllDatabaseStatus:output_type -> controller.GetAllDatabaseStatusResponse
+	10, // 26: controller.Controller.GetControllerStatus:output_type -> controller.GetControllerStatusResponse
+	14, // 27: controller.Controller.CreateDatabase:output_type -> controller.CreateDatabaseResponse
+	21, // 28: controller.Controller.PauseDatabase:output_type -> google.protobuf.Empty
+	21, // 29: controller.Controller.ResumeDatabase:output_type -> google.protobuf.Empty
+	21, // 30: controller.Controller.DeleteDatabase:output_type -> google.protobuf.Empty
+	21, // 31: controller.Controller.UpdateDatabase:output_type -> google.protobuf.Empty
+	0,  // 32: controller.Controller.GetControllerConfig:output_type -> controller.GetControllerConfigResponse
+	12, // 33: controller.Controller.GetDatabaseAuthToken:output_type -> controller.GetDatabaseAuthTokenResponse
+	21, // 34: controller.Controller.UpdateController:output_type -> google.protobuf.Empty
+	22, // [22:35] is the sub-list for method output_type
+	9,  // [9:22] is the sub-list for method input_type
+	9,  // [9:9] is the sub-list for extension type_name
+	9,  // [9:9] is the sub-list for extension extendee
+	0,  // [0:9] is the sub-list for field type_name
 }
 
 func init() { file_proto_controller_proto_init() }

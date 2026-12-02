@@ -5,6 +5,7 @@ package controller;
 option go_package = "burstkv/internal/controller/controller_pb";
 
 import "google/protobuf/empty.proto";
+import "google/protobuf/timestamp.proto";
 service Controller {
   rpc GetSnapshotPutURL(GetSnapshotUploadURLRequest) returns (GetSnapshotUploadURLResponse);
   rpc RequestMigration(RequestMigrationRequest) returns (google.protobuf.Empty);
@@ -24,11 +25,13 @@ message GetControllerConfigResponse {
   int64 proxy_port = 1;
   int64 idle_limit = 2;
   string storage_url = 3;
+  int64 reaper_interval = 4; // in seconds
 }
 
-// Fields left unset (zero) are not changed. idle_limit is in seconds
+// Fields left unset (zero) are not changed. Durations are in seconds
 message UpdateControllerRequest {
-  int64 idle_limit = 1;
+  int64 idle_limit      = 1;
+  int64 reaper_interval = 2;
 }
 
 message GetSnapshotUploadURLRequest  { string database_id = 1; }
@@ -44,6 +47,8 @@ message DatabaseStatus {
   string      PodName            = 2;
   PodResources max_pod_resources  = 3;
   PodResources used_pod_resources = 4;
+  google.protobuf.Timestamp latest_activity = 5; // unset if the database has had no activity
+  google.protobuf.Timestamp created_time    = 6;
 }
 
 message GetDatabaseStatusResponse {
