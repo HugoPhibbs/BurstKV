@@ -1,0 +1,6 @@
+apiVersion: v2
+name: burstkv
+description: Serverless (scale-to-zero) Redis on Kubernetes
+type: application
+version: 0.1.0     # Version of the chart itself, bump when templates/values change
+appVersion: "0.1.0" # Version of BurstKV the chart deploys

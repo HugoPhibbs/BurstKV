@@ -27,3 +27,9 @@ jobs:
               --cache-to   type=registry,ref=$image:buildcache,mode=max \
               --push .
           done
+
+      - name: Push Helm chart
+        run: |
+          helm package charts/burstkv
+          echo "${{ secrets.GITHUB_TOKEN }}" | helm registry login ghcr.io -u ${{ github.actor }} --password-stdin
+          helm push burstkv-*.tgz oci://ghcr.io/hugophibbs/charts

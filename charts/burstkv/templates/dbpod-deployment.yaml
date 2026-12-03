@@ -1,0 +1,32 @@
+# The warm pool. When the controller claims a pod it relabels it burstkv/role=claimed,
+# which removes it from this Deployment's selector, so a replacement warm pod is created.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: burstkv-db-pod
+  labels:
+    {{- include "burstkv.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.dbPod.warmReplicas }}
+  selector:
+    matchLabels: { burstkv/role: warm }
+  template:
+    metadata:
+      labels: { burstkv/role: warm }
+    spec:
+      containers:
+      - name: redis
+        image: "{{ .Values.dbPod.image.repository }}:{{ .Values.dbPod.image.tag }}"
+        imagePullPolicy: {{ .Values.dbPod.image.pullPolicy }}
+        env:
+          - name: REDIS_PORT
+            value: "6379"
+          - name: GRPC_PORT
+            value: "6380"
+          - name: CONTROLLER_GRPC_ADDRESS
+            value: "burstkv-controller:6381"
+        resources: # Each pod gets exactly the limit for QoS
+          requests: {{- toYaml .Values.dbPod.resources | nindent 12 }}
+          limits: {{- toYaml .Values.dbPod.resources | nindent 12 }}
+        resizePolicy:
+        - { resourceName: memory, restartPolicy: NotRequired }

@@ -1,0 +1,12 @@
+# Overrides for local development on minikube, see scripts/dev_start.sh
+# NB, repository here refers to the image name 
+controller:
+  image: { repository: burstkv-controller, pullPolicy: Never } # Images are built straight into minikube's Docker daemon
+
+dbPod:
+  image: { repository: burstkv-dbpod, pullPolicy: Never }
+
+snapshotStorage:
+  address: host.minikube.internal:9000 # Dev snapshot server, see scripts/start_dev_snapshot_server.py
+  accessKey: default-ak
+  secretKey: default-sk

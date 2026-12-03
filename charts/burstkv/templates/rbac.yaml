@@ -1,0 +1,41 @@
+# Role-Based Access Control (so the controller can use the K8s API)
+
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: burstkv-controller
+  labels:
+    {{- include "burstkv.labels" . | nindent 4 }}
+---
+
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: burstkv-controller
+  labels:
+    {{- include "burstkv.labels" . | nindent 4 }}
+rules:
+- apiGroups: [""]
+  resources: ["pods"]
+  verbs: ["get", "list", "update", "delete"]
+- apiGroups: ["metrics.k8s.io"]
+  resources: ["pods"]
+  verbs: ["get"]
+- apiGroups: [""]
+  resources: ["pods/resize"]
+  verbs: ["update", "patch"]
+---
+
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: burstkv-controller
+  labels:
+    {{- include "burstkv.labels" . | nindent 4 }}
+subjects:
+- kind: ServiceAccount
+  name: burstkv-controller
+roleRef:
+  kind: Role
+  name: burstkv-controller
+  apiGroup: rbac.authorization.k8s.io
