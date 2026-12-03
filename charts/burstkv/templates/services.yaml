@@ -1,0 +1,29 @@
+# Internal service, used by the DB pods to reach the controller's gRPC server
+apiVersion: v1
+kind: Service
+metadata:
+  name: burstkv-controller
+  labels:
+    {{- include "burstkv.labels" . | nindent 4 }}
+spec:
+  selector: { burstkv/role: controller }
+  ports:
+  - { name: redis, port: 6379, targetPort: redis }
+  - { name: grpc, port: 6381, targetPort: grpc }
+{{- if .Values.publicService.enabled }}
+---
+
+# Public entrypoint for clients (Redis proxy + gRPC API)
+apiVersion: v1
+kind: Service
+metadata:
+  name: burstkv-public
+  labels:
+    {{- include "burstkv.labels" . | nindent 4 }}
+spec:
+  type: {{ .Values.publicService.type }}
+  selector: { burstkv/role: controller }
+  ports:
+  - { name: grpc, port: 6381, targetPort: grpc }
+  - { name: redis, port: 6379, targetPort: redis }
+{{- end }}

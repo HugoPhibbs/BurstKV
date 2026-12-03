@@ -1,0 +1,30 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: burstkv-controller
+  labels:
+    {{- include "burstkv.labels" . | nindent 4 }}
+spec:
+  replicas: 1 # The controller holds DB state in memory, so only ever run one
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels: { burstkv/role: controller }
+  template:
+    metadata:
+      labels: { burstkv/role: controller }
+    spec:
+      serviceAccountName: burstkv-controller
+      containers:
+      - name: controller
+        image: "{{ .Values.controller.image.repository }}:{{ .Values.controller.image.tag }}"
+        imagePullPolicy: {{ .Values.controller.image.pullPolicy }}
+        ports:
+        - { name: redis, containerPort: 6379 }
+        - { name: grpc, containerPort: 6381 }
+        args:
+        - --storage-address={{ required "snapshotStorage.address is required" .Values.snapshotStorage.address }}
+        - --access-key={{ .Values.snapshotStorage.accessKey }}
+        - --secret-key={{ .Values.snapshotStorage.secretKey }}
+        - --idle-limit={{ .Values.controller.idleLimitSeconds }}
+        - --reaper-interval={{ .Values.controller.reaperIntervalSeconds }}

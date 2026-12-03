@@ -1,0 +1,18 @@
+controller:
+  image: { repository: ghcr.io/hugophibbs/burstkv-controller, tag: latest, pullPolicy: IfNotPresent }
+  idleLimitSeconds: 300
+  reaperIntervalSeconds: 60
+
+dbPod:
+  image: { repository: ghcr.io/hugophibbs/burstkv-dbpod, tag: latest, pullPolicy: IfNotPresent }
+  warmReplicas: 10 # Size of the warm pool
+  resources: { memory: 64Mi, cpu: 50m } # Used as both requests and limits (Guaranteed QoS)
+
+snapshotStorage:
+  address: "" # Required, e.g. host.minikube.internal:9000
+  accessKey: ""
+  secretKey: ""
+
+publicService:
+  enabled: true
+  type: LoadBalancer

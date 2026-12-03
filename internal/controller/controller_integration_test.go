@@ -73,7 +73,7 @@ func (pm *fakePodManager) ResizePod(ctx context.Context, podName string, res *po
 
 func TestMain(m *testing.M) {
 	if err := buildDBPodImage(); err != nil {
-		log.Fatalf("building db_pod image: %v", err)
+		log.Fatalf("building dbpod image: %v", err)
 	}
 
 	code := m.Run() // Run all tests
@@ -83,7 +83,7 @@ func TestMain(m *testing.M) {
 }
 
 func buildDBPodImage() error {
-	cmd := exec.Command("docker", "build", "-f", "docker/Dockerfile.db_pod", "-t", dbImageName, ".")
+	cmd := exec.Command("docker", "build", "-f", "docker/Dockerfile.dbpod", "-t", dbImageName, ".")
 	cmd.Dir = "../.."
 
 	out, err := cmd.CombinedOutput()
