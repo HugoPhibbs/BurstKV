@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 sudo chown -R vscode:vscode /home/node/.claude
+sudo chown -R vscode:vscode /home/vscode/.config/gh
 
 echo 'PS1="${PS1%\\\$ }\n\$ "' >> /home/vscode/.bashrc
 
@@ -17,3 +18,9 @@ eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv bash)"
 
 # k9s
 brew install derailed/k9s/k9s
+
+# Helm, see https://helm.sh/docs/intro/install#from-script
+curl -fsSL -o get_helm.sh https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-4
+chmod 700 get_helm.sh
+./get_helm.sh
+rm get_helm.sh
