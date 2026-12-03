@@ -18,10 +18,10 @@ eval $(minikube docker-env) # Point Docker daemon to Minikube's
 
 minikube addons enable metrics-server
 
-docker build -f docker/Dockerfile.db_pod     -t burstkv-dbpod:latest .
+docker build -f docker/Dockerfile.dbpod     -t burstkv-dbpod:latest .
 docker build -f docker/Dockerfile.controller -t burstkv-controller:latest .
 
-kubectl apply -f deploy/deployment.yaml
+helm upgrade --install burstkv charts/burstkv -f charts/burstkv/values-minikube.yaml
 
 kubectl rollout restart deploy/burstkv-controller # Refresh the Image rollout
 kubectl rollout status deploy/burstkv-controller --timeout=120s # Wait for the images to be rolled out 
