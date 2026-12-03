@@ -17,7 +17,8 @@
 	},
 	"postCreateCommand": "bash .devcontainer/post-create.sh",
 	"mounts": [
-		"source=claude-code-config,target=/home/node/.claude,type=volume"
+		"source=claude-code-config,target=/home/node/.claude,type=volume",
+		 "source=gh-config,target=/home/vscode/.config/gh,type=volume"
 	],
 	"containerEnv": {
 		"CLAUDE_CONFIG_DIR": "/home/node/.claude",
@@ -34,7 +35,8 @@
 				"yzhang.markdown-all-in-one",
 				"bierner.markdown-preview-github-styles",
 				"christian-kohler.path-intellisense",
-				"ionutvmi.path-autocomplete"
+				"ionutvmi.path-autocomplete",
+				"Tim-Koehler.helm-intellisense"
 			]
 		}
 	}
