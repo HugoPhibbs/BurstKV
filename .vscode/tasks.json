@@ -16,7 +16,7 @@
         {
             "label": "act: PR",
             "type": "shell",
-            "command": "act pull_request",
+            "command": "act -s GITHUB_TOKEN=$(gh auth token) pull_request",
             "problemMatcher": []
         },
         {
@@ -34,7 +34,7 @@
         {
             "label": "Build db image",
             "type": "shell",
-            "command": "docker build -f docker/Dockerfile.db_pod -t burstkv-dbpod:${input:imageVersion} .",
+            "command": "docker build -f docker/Dockerfile.dbpod -t burstkv-dbpod:${input:imageVersion} .",
             "problemMatcher": []
         },
         {

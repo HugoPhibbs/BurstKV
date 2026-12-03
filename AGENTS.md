@@ -14,3 +14,4 @@
 ## Providing code
 * Produce code that solves the problem, but point out any edge cases that I should be aware of, or if you have deliberately left out functionality
 * The priority is producing well written code that I can understand, along with providing good tests to confirm it's quality
+* I am a strong believer in no cargo cult programming. So make code the bare minimal to solve the problem, and don't be too fancy. Legibility and minimalism is the priority, complexity and handling rare edge cases as secondary.
